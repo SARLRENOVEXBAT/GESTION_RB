@@ -23,6 +23,8 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - name: Mettre en cache Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Installer les dépendances du projet
         run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
