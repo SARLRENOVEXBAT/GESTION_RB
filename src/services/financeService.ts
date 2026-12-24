@@ -725,7 +725,7 @@ export async function getTransactionPhotos(
 export async function fetchPhotosForTransactions(
   transactions: Transaction[],
   wallets: Wallet[]
-): Promise> {
+): Promise<void> {
   const result = new Map<string, TransactionPhoto>();
   const walletMap = new Map(wallets.map((w) => [w.id, w]));
 
