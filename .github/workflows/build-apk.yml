@@ -23,15 +23,16 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+
       - name: Mettre en cache Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Installer les dépendances du projet
         run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
 
-      - name: Installer Capacitor et Firebase Auth
+      - name: Installer Capacitor, Firebase Auth, Filesystem et Share
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share @capacitor-firebase/authentication --legacy-peer-deps
 
       - name: Compiler l'application Web (Vite)
         run: npm run build
@@ -42,7 +43,7 @@ jobs:
           npx cap add android
           cp google-services.json android/app/google-services.json
           npx cap sync android
-          
+
       - name: Générer les icônes Android depuis icon.png
         run: |
           mkdir -p resources
