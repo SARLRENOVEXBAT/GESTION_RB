@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* RENOVEX BAT Logo Primary Architectural Navy */
+  --color-brand-50: #eef3fa;
+  --color-brand-100: #d9e4f4;
+  --color-brand-200: #b5cae9;
+  --color-brand-300: #86a8db;
+  --color-brand-400: #517ec7;
+  --color-brand-500: #2959a8;
+  --color-brand-600: #153d7a;
+  --color-brand-700: #0f2f61;
+  --color-brand-800: #0c244a;
+  --color-brand-900: #091b38;
+  --color-brand-950: #061226;
+
+  /* RENOVEX BAT Logo Secondary Warm Bronze Gold */
+  --color-gold-50: #fbf6ee;
+  --color-gold-100: #f4e7d2;
+  --color-gold-200: #e8cda1;
+  --color-gold-300: #d9ae6d;
+  --color-gold-400: #cc984d;
+  --color-gold-500: #c18c43;
+  --color-gold-600: #a67231;
+  --color-gold-700: #855726;
+  --color-gold-800: #6d4723;
+  --color-gold-900: #5a3c20;
+  --color-gold-950: #331f0e;
+
+  --font-display: "Outfit", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Safe area bottom padding for notched mobile devices */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Subtle scrollbar for horizontal scrollers */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

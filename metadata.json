@@ -1,0 +1,6 @@
+{
+  "name": "MoneyFlow",
+  "description": "Application mobile de gestion de finances personnelles inspirée de Money Lover : suivi des dépenses, portefeuilles multiples, budgets mensuels, factures récurrentes et rapports détaillés.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

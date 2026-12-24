@@ -1,0 +1,76 @@
+catégorie;sous-catégorie;type;couleur;icône
+ALIMENTATION;RESTAURANT;Dépenses;Bleu-gris;🍸 Verre / cocktail
+ASSURANCES;ASSURANCES;Dépenses;Bleu-gris;🛡️ Assurance / protection
+BA 13;ACHAT BA 13;Dépenses;Turquoise;🏗️ Échafaudage / structure
+BA 13;MAIN-D'OEUVRE BA13;Dépenses;Rouge-orangé;👥 Personnes
+BETON ARMÉ;ACHAT AGRÉGAT;Dépenses;Bleu-gris;💰 Sacs d'argent
+BETON ARMÉ;ACHAT CIMENTS;Dépenses;Bleu-gris;💰 Sacs d'argent
+BETON ARMÉ;ACHAT COFFRAGE;Dépenses;Jaune;🏠 Maison
+BETON ARMÉ;ACHAT FERRAILLAGE;Dépenses;Bleu-gris;💰 Sacs d'argent
+BETON ARMÉ;ACHATS BETON;Dépenses;Rouge-orangé;👥 Personnes
+BETON ARMÉ;ACHATS HOURDIS;Dépenses;Bleu-gris;💰 Sacs d'argent
+BETON ARMÉ;MAIN-D'OEUVRE COFFREUR;Dépenses;Rouge-orangé;👥 Personnes
+BETON ARMÉ;MAIN-D'OEUVRE FERRAILLEUR;Dépenses;Bleu-gris;🏗️ Bâtiment / structure
+BETON ARMÉ;POLYSTYRÈNE;Dépenses;Turquoise;🏗️ Panneau / échafaudage
+BUREAU ET PAPERASSE;BUREAU ET PAPERASSE;Dépenses;Turquoise;🏠 Maison
+CADEAUX & DONS;CADEAUX & DONS;Dépenses;Turquoise;🎁 Main offrant un cadeau
+ÉLECTRICITÉ;ACHATS ÉLECTRICITÉ;Dépenses;Bleu-gris;❤️ Cœur
+ÉLECTRICITÉ;MAIN-D'OEUVRE ÉLECTRICITÉ;Dépenses;Turquoise;🌿 Main et plante
+ENDUIT PLÂTRE;ACHATS PLÂTRE;Dépenses;Jaune;🛒 Chariot
+ENDUIT PLÂTRE;MAIN-D'OEUVRE PLATRE;Dépenses;Bleu-gris;❤️ Cœur
+ETANCHIETÉ;ACHAT ÉTANCHÉITÉ + POLYS;Dépenses;Bleu-gris;💰 Sacs d'argent
+ETANCHIETÉ;MAIN D'OEUVRE ÉTANCHÉITÉ;Dépenses;Rouge-orangé;👥 Personnes
+FAÇADE;ACHATS PEINTURE FAÇADE;Dépenses;Jaune;🛒 Chariot
+FAÇADE;AGRÉGAT FAÇADES;Dépenses;Jaune;🛒 Chariot
+FAÇADE;ÉCHAFAUDAGE FAÇADES;Dépenses;Turquoise;🏗️ Échafaudage
+FAÇADE;MAIN-D'OEUVRE FAÇADES;Dépenses;Rouge-orangé;👥 Personnes
+FAÇADE;MAIN-D'OEUVRE PEINTRES;Dépenses;Rouge-orangé;👥 Personnes
+FACTURES;AUTRES FACTURES DE SERVICES PUBLICS;Dépenses;Jaune;💵 Facture / pièces
+FACTURES;FACTURE D'EAU;Dépenses;Bleu-turquoise;🧾 Facture d'eau
+FACTURES;FACTURE D'ÉLECTRICITÉ;Dépenses;Jaune;🧾 Facture avec éclair
+FACTURES;FACTURE D'INTERNET;Dépenses;Turquoise;🧾 Facture Internet
+FACTURES;LOCATIONS;Dépenses;Bleu-gris;🏢 Bâtiment / location
+IMPOTS;ACHATS FACTURES;Dépenses;Bleu-gris;🛒 Panier
+IMPOTS;PAIEMENT C.D.I;Dépenses;Jaune;🛒 Chariot
+IMPOTS;PAIEMENTS CACOBAT;Dépenses;Jaune;🧮 Calculatrice
+IMPOTS;PAIEMENTS CNAS;Dépenses;Bleu-gris;💰 Sacs d'argent
+IMPOTS;PAIEMENTS COMPTABLE;Dépenses;Turquoise;👔 Personne en costume
+LOCATION ENGINS ET CITERNES;LOCATION ENGINS ET CITERNES;Dépenses;Bleu-turquoise;🚜 Engin / citerne
+PEINTURE;ACHAT PEINTURE ET ENDUIT;Dépenses;Jaune;🛒 Chariot
+PEINTURE;MAIN-D'OEUVRE PEINTRE;Dépenses;Rouge-orangé;👥 Personnes
+MAÇONNERIE ET ENDUIT CIMENT;ACHAT BRIQUE;Dépenses;Jaune;🛒 Chariot
+MAÇONNERIE ET ENDUIT CIMENT;ACHAT CIMENT;Dépenses;Jaune;🛒 Chariot
+MAÇONNERIE ET ENDUIT CIMENT;ACHATS AGRÉGAT;Dépenses;Jaune;🛒 Chariot
+MAÇONNERIE ET ENDUIT CIMENT;MAIN-D'OEUVRE MAÇON;Dépenses;Turquoise;👔 Personne en costume
+MENUISERIE BOIS;ACHAT CUISINE ET DRESSING;Dépenses;Jaune;🌲 Arbre
+MENUISERIE BOIS;ACHAT PORTE;Dépenses;Bleu-gris;🏢 Porte / bâtiment
+MENUISERIE BOIS;MAIN-D'OEUVRE PORTE;Dépenses;Jaune;🌲 Arbre
+MENUISERIE BOIS;QUINCAILLERIE PORTE;Dépenses;Bleu-gris;🛠️ Outils
+MENUISERIE MÉTALLIQUE;ACHATS FERRONNERIE;Dépenses;Bleu-gris;❤️ Cœur
+MENUISERIE MÉTALLIQUE;MAIN-D'OEUVRE SOUDEUR;Dépenses;Rouge-orangé;👥 Personnes
+MENUISERIE PVC FENÊTRE ET PF;ACHATS FENÊTRE ET PORTE;Dépenses;Jaune;🛒 Chariot
+MENUISERIE PVC FENÊTRE ET PF;MAIN-D'OEUVRE FENÊTRE ET PORTE;Dépenses;Jaune;🖼️ Fenêtre / paysage
+MENUISERIE PVC FENÊTRE ET PF;QUINCAILLERIE;Dépenses;Bleu-gris;🛠️ Outils
+PLOMBERIE;ACHAT PLOMBERIE;Dépenses;Bleu-gris;💰 Sacs d'argent
+PLOMBERIE;MAIN-D'OEUVRE PLOMBERIE;Dépenses;Bleu-gris;💰 Sacs d'argent
+QUINCAILLERIE ET DIVERS;QUINCAILLERIE ET DIVERS;Dépenses;Bleu-gris;🛠️ Outils
+REVÊTEMENTS SOL ET MUR;ACHATS AGRÉGATS;Dépenses;Jaune;🛒 Chariot
+REVÊTEMENTS SOL ET MUR;ACHATS DALLE DE SOL;Dépenses;Bleu-gris;❤️ Cœur
+REVÊTEMENTS SOL ET MUR;ACHATS FAÏENCE;Dépenses;Bleu-gris;💰 Sacs d'argent
+REVÊTEMENTS SOL ET MUR;MAIN-D'OEUVRE DALLE DE SOL;Dépenses;Orange;🐵 Visage
+REVÊTEMENTS SOL ET MUR;MAIN-D'OEUVRE FAÏENCE;Dépenses;Bleu-gris;❤️ Cœur
+SALAIRE;AGENTS DE SÉCURITÉ;Dépenses;Orange;🐵 Visage
+SALAIRE;GRUTIER;Dépenses;Rouge-orangé;👥 Personnes
+SALAIRE;INGÉNIEUR;Dépenses;Bleu-gris;💰 Sacs d'argent
+SALAIRE;OUVRIER;Dépenses;Orange;🐵 Visage
+SALAIRE;SECRÉTAIRE;Dépenses;Turquoise;🖨️ Imprimante
+SANTÉ ET FORME;SANTÉ ET FORME;Dépenses;Bleu-turquoise;🧰 Trousse médicale
+TERRASSEMENT;DÉBLAIS;Dépenses;Rouge-orangé;👥 Personnes
+TERRASSEMENT;DÉCAPAGE;Dépenses;Rouge-orangé;👥 Personnes
+TERRASSEMENT;REMBLAI;Dépenses;Jaune;🚚 Camion
+TRANSFERT SORTANT;TRANSFERT SORTANT;Dépenses;Bleu-gris / orange;👛 Portefeuille avec flèche
+TRANSPORTS;TRANSPORT CAMION;Dépenses;Jaune;🚚 Camion
+TRANSPORTS;VEHICLE MAINTENANCE;Dépenses;Bleu-gris;🛠️ Outils
+TRAVAUX DIVERS;TRAVAUX DIVERS;Dépenses;Orange;📰 Journal
+VOITURES;CARBURANT;Dépenses;Jaune;🚗 Voiture
+VOITURES;NETTOYAGE;Dépenses;Jaune;🚚 Camion

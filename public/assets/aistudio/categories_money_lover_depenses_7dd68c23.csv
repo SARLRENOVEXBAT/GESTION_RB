@@ -1,0 +1,96 @@
+nom;type;couleur;icône
+Alimentation;Dépenses;rgb(73, 103, 121);🍸 Verre / cocktail
+restaurant;Dépenses;rgb(73, 103, 121);❤️ Cœur
+Assurances;Dépenses;rgb(73, 103, 121);🛡️ Assurance / protection
+BA 13;Dépenses;rgb(73, 103, 121);❤️ Cœur
+achat ba 13;Dépenses;rgb(54, 183, 174);🏗️ Échafaudage / structure
+main-d'oeuvre ba13;Dépenses;rgb(217, 75, 61);👥 Personnes
+BETON ARMÉ;Dépenses;rgb(73, 103, 121);🚀 Fusée
+Achat agrégat;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Achat ciments;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+ACHAT COFFRAGE;Dépenses;rgb(242, 211, 79);🏠 Maison
+Achat Ferraillage;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Achats Beton;Dépenses;rgb(217, 75, 61);👥 Personnes
+Achats hourdis;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Main-d'oeuvre coffreur;Dépenses;rgb(217, 75, 61);👥 Personnes
+Main-d'oeuvre ferrailleur;Dépenses;rgb(73, 103, 121);🏗️ Bâtiment / structure
+polystyrène;Dépenses;rgb(54, 183, 174);🏗️ Panneau / échafaudage
+Bureau et paperasse;Dépenses;rgb(54, 183, 174);🏠 Maison
+Cadeaux & dons;Dépenses;rgb(54, 183, 174);🎁 Main offrant un cadeau
+électricité;Dépenses;rgb(73, 103, 121);🪠 Bassine / robinet
+achats électricité;Dépenses;rgb(73, 103, 121);❤️ Cœur
+main-d'oeuvre électricité;Dépenses;rgb(54, 183, 174);🌿 Main et plante
+ENDUIT PLÂTRE;Dépenses;rgb(54, 183, 174);🏠 Maison
+ACHATS PLÂTRE;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Main-d'oeuvre Platre;Dépenses;rgb(73, 103, 121);❤️ Cœur
+Etanchieté;Dépenses;rgb(242, 211, 79);🚙 Véhicule / étanchéité
+achat étanchéité + polys;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+main d'oeuvre étanchéité;Dépenses;rgb(217, 75, 61);👥 Personnes
+FAÇADE;Dépenses;rgb(54, 183, 174);🖼️ Image / paysage
+Achats peinture Façade;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Agrégat Façades;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Échafaudage façades;Dépenses;rgb(54, 183, 174);🏗️ Échafaudage
+MAIN-D'OEUVRE façades;Dépenses;rgb(217, 75, 61);👥 Personnes
+MAIN-D'OEUVRE peintres;Dépenses;rgb(217, 75, 61);👥 Personnes
+Factures;Dépenses;rgb(119, 119, 119);🧾 Facture
+Autres factures de services publics;Dépenses;rgb(242, 211, 79);💵 Facture / pièces
+Facture d'eau;Dépenses;rgb(39, 175, 192);🧾 Facture d'eau
+Facture d'électricité;Dépenses;rgb(242, 211, 79);🧾 Facture avec éclair
+Facture d'Internet;Dépenses;rgb(54, 183, 174);🧾 Facture Internet
+Locations;Dépenses;rgb(73, 103, 121);🏢 Bâtiment / location
+Impots;Dépenses;rgb(39, 175, 192);📖 Livre
+ACHATS FACTURES;Dépenses;rgb(73, 103, 121);🛒 Panier
+Paiement C.D.I;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Paiements CACOBAT;Dépenses;rgb(242, 211, 79);🧮 Calculatrice
+Paiements Cnas;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Paiements comptable;Dépenses;rgb(54, 183, 174);👔 Personne en costume
+LOCATION ENGINS ET CITERNES;Dépenses;rgb(39, 175, 192);🚜 Engin / citerne
+LOTS  PEINTURE;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Achat peinture et enduit;Dépenses;rgb(242, 211, 79);🛒 Chariot
+MAIN-D'OEUVRE peintre;Dépenses;rgb(217, 75, 61);👥 Personnes
+MAÇONNERIE ET ENDUIT CIMENT;Dépenses;rgb(73, 103, 121);🏗️ Bâtiment / échafaudage
+ACHAT BRIQUE;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Achat ciment;Dépenses;rgb(242, 211, 79);🛒 Chariot
+ACHATS AGRÉGAT;Dépenses;rgb(242, 211, 79);🛒 Chariot
+MAIN-D'OEUVRE MAÇON;Dépenses;rgb(54, 183, 174);👔 Personne en costume
+menuiserie bois;Dépenses;rgb(242, 211, 79);🌲 Arbre
+achat cuisine et dressing;Dépenses;rgb(242, 211, 79);🌲 Arbre
+achat porte;Dépenses;rgb(73, 103, 121);🏢 Porte / bâtiment
+main-d'oeuvre porte;Dépenses;rgb(242, 211, 79);🌲 Arbre
+quincaillerie porte;Dépenses;rgb(73, 103, 121);🛠️ Outils
+MENUISERIE MÉTALLIQUE;Dépenses;rgb(242, 211, 79);🏭 Menuiserie métallique
+Achats ferronnerie;Dépenses;rgb(73, 103, 121);❤️ Cœur
+MAIN-D'OEUVRE soudeur;Dépenses;rgb(217, 75, 61);👥 Personnes
+MENUISERIE PVC FENÊTRE ET PORT;Dépenses;rgb(242, 211, 79);🖼️ Fenêtre / paysage
+ACHATS fenêtre et porte;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Main-d'oeuvre fenêtre et porte;Dépenses;rgb(242, 211, 79);🖼️ Fenêtre / paysage
+Quincaillerie;Dépenses;rgb(73, 103, 121);🛠️ Outils
+plomberie;Dépenses;rgb(109, 135, 146);🧰 Tuyauterie / plomberie
+achat plomberie;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+main-d'oeuvre plomberie;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Quincaillerie et Divers;Dépenses;rgb(73, 103, 121);🛠️ Outils
+REVÊTEMENTS SOL ET MUR;Dépenses;rgb(73, 103, 121);❤️ Cœur
+achats agrégats;Dépenses;rgb(242, 211, 79);🛒 Chariot
+Achats dalle de sol;Dépenses;rgb(73, 103, 121);❤️ Cœur
+ACHATS FAÏENCE;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Main-d'oeuvre dalle de sol;Dépenses;rgb(231, 123, 66);🐵 Visage
+MAIN-D'OEUVRE FAÏENCE;Dépenses;rgb(73, 103, 121);❤️ Cœur
+SALAIRE;Dépenses;rgb(54, 183, 174);💸 Main tenant des billets
+Agents de sécurité;Dépenses;rgb(231, 123, 66);🐵 Visage
+Grutier;Dépenses;rgb(217, 75, 61);👥 Personnes
+Ingénieur;Dépenses;rgb(73, 103, 121);💰 Sacs d'argent
+Ouvrier;Dépenses;rgb(231, 123, 66);🐵 Visage
+secrétaire;Dépenses;rgb(54, 183, 174);🖨️ Imprimante
+santé et forme;Dépenses;rgb(39, 175, 192);🧰 Trousse médicale
+Terrassement;Dépenses;rgb(242, 211, 79);🌲 Arbre
+Déblais;Dépenses;rgb(217, 75, 61);👥 Personnes
+DÉCAPAGE;Dépenses;rgb(217, 75, 61);👥 Personnes
+Remblai;Dépenses;rgb(242, 211, 79);🚚 Camion
+Transfert sortant;Dépenses;rgb(109, 135, 146);👛 Portefeuille avec flèche
+Transports;Dépenses;rgb(242, 211, 79);🚚 Camion
+transport camion;Dépenses;rgb(242, 211, 79);🚚 Camion
+Vehicle Maintenance;Dépenses;rgb(73, 103, 121);🛠️ Outils
+TRAVAUX DIVERS;Dépenses;rgb(231, 123, 66);📰 Journal
+voitures;Dépenses;rgb(242, 211, 79);🚚 Camion
+carburant;Dépenses;rgb(242, 211, 79);🚗 Voiture
+nettoyage;Dépenses;rgb(242, 211, 79);🚚 Camion
