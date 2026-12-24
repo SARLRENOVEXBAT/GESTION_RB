@@ -64,9 +64,9 @@ jobs:
           ./gradlew assembleDebug
 
       - name: Afficher le SHA-1 de debug
+        working-directory: ./android
         run: |
-          echo "=== Lecture du SHA-1 directement depuis l'APK ==="
-          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA1:"
+          ./gradlew signingReport | grep -A 5 -E "Variant: debug" || ./gradlew signingReport
 
       - name: Sauvegarder l'APK en téléchargement
         uses: actions/upload-artifact@v4
