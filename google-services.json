@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "367354353221",
+    "project_id": "gen-lang-client-0442880245",
+    "storage_bucket": "gen-lang-client-0442880245.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:367354353221:android:e833ed7cd6e77f2528352c",
+        "android_client_info": {
+          "package_name": "com.gestionrb.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "367354353221-dkjnmh5nhbaqr76bdbs45t2p4b6dqb2i.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCaXerSnarX4VzEwmx7RJCtCqUxoglxEfw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "367354353221-dkjnmh5nhbaqr76bdbs45t2p4b6dqb2i.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
