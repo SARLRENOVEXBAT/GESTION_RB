@@ -32,7 +32,7 @@ jobs:
 
       - name: Installer Capacitor, Firebase Auth, Filesystem et Share
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem @capacitor/share @capacitor-firebase/authentication --legacy-peer-deps
+          npm npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem@6.0.1 @capacitor/share@6.0.1 @capacitor-firebase/authentication --legacy-peer-deps
 
       - name: Compiler l'application Web (Vite)
         run: npm run build
