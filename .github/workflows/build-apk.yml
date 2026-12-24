@@ -1,0 +1,50 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer Java 17 (pour Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Installer les dépendances du projet
+        run: npm install --legacy-peer-deps
+
+      - name: Compiler l'application Web (Vite)
+        run: npm run build
+
+      - name: Installer et configurer Capacitor
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
+          npx cap init "MonApp" "com.monapp.ai" --web-dir dist
+          npx cap add android
+          npx cap sync android
+
+      - name: Compiler l'APK Android (Debug)
+        working-directory: ./android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Sauvegarder l'APK en téléchargement
+        uses: actions/upload-artifact@v4
+        with:
+          name: mon-application-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
