@@ -27,14 +27,18 @@ jobs:
       - name: Installer les dépendances du projet
         run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
 
+      - name: Installer Capacitor et Firebase Auth
+        run: |
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-firebase/authentication --legacy-peer-deps
+
       - name: Compiler l'application Web (Vite)
         run: npm run build
 
-      - name: Installer et configurer Capacitor
+      - name: Configurer Capacitor et copier google-services.json
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android --legacy-peer-deps
           npx cap init "GESTION_RB" "com.gestionrb.app" --web-dir dist
           npx cap add android
+          cp google-services.json android/app/google-services.json
           npx cap sync android
 
       - name: Compiler l'APK Android (Debug)
@@ -42,6 +46,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Afficher le SHA-1 de debug
+        run: |
+          if [ -f ~/.android/debug.keystore ]; then
+            keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:"
+          else
+            echo "Keystore introuvable à ~/.android/debug.keystore"
+          fi
 
       - name: Sauvegarder l'APK en téléchargement
         uses: actions/upload-artifact@v4
