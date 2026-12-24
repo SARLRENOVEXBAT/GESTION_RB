@@ -65,11 +65,8 @@ jobs:
 
       - name: Afficher le SHA-1 de debug
         run: |
-          if [ -f ~/.android/debug.keystore ]; then
-            keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:"
-          else
-            echo "Keystore introuvable à ~/.android/debug.keystore"
-          fi
+          echo "=== Lecture du SHA-1 directement depuis l'APK ==="
+          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA1:"
 
       - name: Sauvegarder l'APK en téléchargement
         uses: actions/upload-artifact@v4
