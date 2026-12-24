@@ -1,11 +1,11 @@
-import { Capacitor } from '@capacitor/core';
-import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  createUserWithEmailAndPassword,
   getAuth,
-  GoogleAuthProvider,
-  signInWithCredential,
-  signInWithPopup,
+  setPersistence,
+  signInWithEmailAndPassword,
   signOut,
 } from 'firebase/auth';
 import {
@@ -40,7 +40,6 @@ function createFirestoreInstance(): Firestore {
 
 export const db = createFirestoreInstance();
 export const auth = getAuth(app);
-const googleProvider = new GoogleAuthProvider();
 
 export function isTransientTargetCollisionError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
@@ -130,25 +129,31 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export async function signInWithGoogle() {
-  if (Capacitor.isNativePlatform()) {
-    const result = await FirebaseAuthentication.signInWithGoogle();
-    const idToken = result.credential?.idToken;
-    if (!idToken) {
-      throw new Error('Impossible de récupérer le jeton Google.');
-    }
-    const credential = GoogleAuthProvider.credential(idToken);
-    return signInWithCredential(auth, credential);
-  }
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  rememberMe: boolean = true
+) {
+  await setPersistence(
+    auth,
+    rememberMe ? browserLocalPersistence : browserSessionPersistence
+  );
+  return createUserWithEmailAndPassword(auth, email.trim(), password);
+}
 
-  googleProvider.setCustomParameters({ prompt: 'select_account' });
-  return signInWithPopup(auth, googleProvider);
+export async function signInWithEmail(
+  email: string,
+  password: string,
+  rememberMe: boolean = true
+) {
+  await setPersistence(
+    auth,
+    rememberMe ? browserLocalPersistence : browserSessionPersistence
+  );
+  return signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
 export async function signOutUser() {
-  if (Capacitor.isNativePlatform()) {
-    await FirebaseAuthentication.signOut();
-  }
   return signOut(auth);
 }
 
