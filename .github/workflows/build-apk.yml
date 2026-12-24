@@ -41,6 +41,22 @@ jobs:
           cp google-services.json android/app/google-services.json
           npx cap sync android
 
+      - name: Résoudre le conflit de versions Gradle (Google Auth / Credentials)
+        run: |
+          cat << 'EOF' >> android/build.gradle
+
+          subprojects {
+              configurations.all {
+                  resolutionStrategy {
+                      force 'com.google.android.gms:play-services-auth:22.0.0'
+                      force 'androidx.credentials:credentials:1.6.0'
+                      force 'androidx.credentials:credentials-play-services-auth:1.6.0'
+                      force 'com.google.android.libraries.identity.googleid:googleid:1.2.1'
+                  }
+              }
+          }
+          EOF
+
       - name: Compiler l'APK Android (Debug)
         working-directory: ./android
         run: |
