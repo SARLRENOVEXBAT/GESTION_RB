@@ -2,6 +2,9 @@ import { addMonths, addWeeks, addYears, format, parseISO } from 'date-fns';
 import type { User } from 'firebase/auth';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
+import { Capacitor } from '@capacitor/core';
+import { Filesystem, Directory } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 import {
   collection,
   deleteDoc,
@@ -82,9 +85,9 @@ export function sanitizeVatRate(value?: number): number {
 }
 
 /**
- * Calcule le montant de TVA pour une transaction :
- * - mode 'ttc' (défaut) : le montant saisi inclut la TVA -> TVA = Montant × Taux / (100 + Taux)
- * - mode 'ht' : le montant saisi est hors taxe -> TVA = Montant × Taux / 100
+- Calcule le montant de TVA pour une transaction :
+- - mode 'ttc' (défaut) : le montant saisi inclut la TVA -> TVA = Montant × Taux / (100 + Taux)
+- - mode 'ht' : le montant saisi est hors taxe -> TVA = Montant × Taux / 100
  */
 export function computeVatAmount(
   amount: number,
@@ -98,9 +101,9 @@ export function computeVatAmount(
 }
 
 /**
- * Calcule le montant Hors Taxes (HT) pour une transaction :
- * - mode 'ttc' (défaut) : le montant saisi inclut la TVA -> HT = Montant − TVA
- * - mode 'ht' : le montant saisi est déjà hors taxe -> HT = Montant
+- Calcule le montant Hors Taxes (HT) pour une transaction :
+- - mode 'ttc' (défaut) : le montant saisi inclut la TVA -> HT = Montant − TVA
+- - mode 'ht' : le montant saisi est déjà hors taxe -> HT = Montant
  */
 export function computeHtAmount(
   amount: number,
@@ -722,7 +725,7 @@ export async function getTransactionPhotos(
 export async function fetchPhotosForTransactions(
   transactions: Transaction[],
   wallets: Wallet[]
-): Promise<Map<string, TransactionPhoto>> {
+): Promise> {
   const result = new Map<string, TransactionPhoto>();
   const walletMap = new Map(wallets.map((w) => [w.id, w]));
 
@@ -775,8 +778,8 @@ export async function fetchPhotosForTransactions(
 }
 
 /**
- * Moves any legacy transactions for a wallet into the shared-capable wallet subcollection
- * so invited collaborators can view the full wallet history.
+- Moves any legacy transactions for a wallet into the shared-capable wallet subcollection
+- so invited collaborators can view the full wallet history.
  */
 export async function migrateLegacyWalletTransactions(
   ownerUid: string,
@@ -1286,7 +1289,7 @@ export function exportCategoriesExcel(
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, 'Catégories');
   const suffix = hasItems ? 'categories-completes' : 'modele-categories';
-  XLSX.writeFile(workbook, `gestion_rb-${suffix}-${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+  triggerXlsxDownload(workbook, `gestion_rb-${suffix}-${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
   return { mode: hasItems ? 'exported' : 'template', count: combined.length };
 }
 
@@ -1605,8 +1608,8 @@ export async function payRecurringBill(
 }
 
 /**
- * Seeds <= 10 realistic starter documents in one atomic batch on explicit user click.
- * Guarded by profile.hasSeededDemo === false.
+- Seeds <= 10 realistic starter documents in one atomic batch on explicit user click.
+- Guarded by profile.hasSeededDemo === false.
  */
 export async function seedDemoData(
   uid: string,
@@ -1913,6 +1916,32 @@ async function prepareExportPhotos(
 }
 
 export function triggerBlobDownload(blob: Blob, fileName: string): void {
+  if (Capacitor.isNativePlatform()) {
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      try {
+        const result = reader.result as string;
+        const base64Data = result.includes(',') ? result.split(',')[1] : result;
+
+        const savedFile = await Filesystem.writeFile({
+          path: fileName,
+          data: base64Data,
+          directory: Directory.Cache,
+        });
+
+        await Share.share({
+          title: fileName,
+          url: savedFile.uri,
+          dialogTitle: 'Enregistrer ou partager le fichier',
+        });
+      } catch (err) {
+        console.error('Erreur export fichier Android:', err);
+      }
+    };
+    reader.readAsDataURL(blob);
+    return;
+  }
+
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -1921,6 +1950,14 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function triggerXlsxDownload(workbook: XLSX.WorkBook, fileName: string): void {
+  const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' }) as ArrayBuffer;
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  triggerBlobDownload(blob, fileName);
 }
 
 function formatShareAmount(amount: number, currencyLabel: string): string {
@@ -2169,7 +2206,7 @@ export function exportTransactionsExcel(
   applyExcelThousandsFormat(worksheet, TX_AMOUNT_COL_INDICES);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, 'Transactions');
-  XLSX.writeFile(workbook, `${filenamePrefix}-${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
+  triggerXlsxDownload(workbook, `${filenamePrefix}-${format(new Date(), 'yyyy-MM-dd')}.xlsx`);
 }
 
 interface WalletAccountingMetrics {
@@ -3165,7 +3202,7 @@ export function exportWalletImportTemplateExcel(
   applyExcelThousandsFormat(sheet, TX_AMOUNT_COL_INDICES);
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, sheet, 'Transactions');
-  XLSX.writeFile(workbook, `gestion_rb-modele-portefeuille.xlsx`);
+  triggerXlsxDownload(workbook, `gestion_rb-modele-portefeuille.xlsx`);
 }
 
 export async function parseWalletExcelFile(
@@ -3714,6 +3751,3 @@ export async function importWalletFromExcel(
     createdCategoriesCount: createdCategoryIdsByKey.size,
   };
 }
-
-
-
