@@ -18,11 +18,11 @@ jobs:
         with:
           node-version: 22
 
-      - name: Installer Java 17 (pour Android)
+      - name: Installer Java 21 (pour Android)
         uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
       - name: Installer les dépendances du projet
         run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
