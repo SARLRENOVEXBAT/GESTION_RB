@@ -66,6 +66,51 @@ jobs:
           }
           EOF
 
+      - name: Activer le mode plein écran (Immersive Mode)
+        run: |
+          cat << 'EOF' > android/app/src/main/java/com/gestionrb/app/MainActivity.java
+          package com.gestionrb.app;
+
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.Window;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  enableFullscreen();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      enableFullscreen();
+                  }
+              }
+
+              private void enableFullscreen() {
+                  Window window = getWindow();
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  WindowCompat.setDecorFitsSystemWindows(window, false);
+                  View decorView = window.getDecorView();
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decorView);
+                  if (controller != null) {
+                      controller.hide(WindowInsetsCompat.Type.systemBars());
+                      controller.setSystemBarsBehavior(
+                          WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                      );
+                  }
+              }
+          }
+          EOF
+
       - name: Compiler l'APK Android (Debug)
         working-directory: ./android
         run: |
