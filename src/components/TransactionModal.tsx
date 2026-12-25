@@ -57,7 +57,12 @@ export function TransactionModal() {
 
   const { open, editing, presetType, presetWalletId } = txModalState;
 
-  const defaultAuthor = profile?.displayName || user?.displayName || user?.email || 'Utilisateur';
+  const defaultAuthor =
+    profile?.displayName && profile.displayName !== 'Utilisateur'
+      ? profile.displayName
+      : user?.displayName && user.displayName !== 'Utilisateur'
+        ? user.displayName
+        : (profile?.email || user?.email || 'Mon compte').split('@')[0];
 
   const editableWallets = useMemo(
     () => wallets.filter((w) => canEditWallet(w.id)),
@@ -445,7 +450,7 @@ export function TransactionModal() {
         date,
         excludeFromReport,
         isAccounted: type === 'transfer' ? false : isAccounted,
-        authorName: authorName.trim() || defaultAuthor,
+        authorName: editing ? (editing.authorName || defaultAuthor) : defaultAuthor,
         vatRate: type === 'transfer' ? 0 : sanitizeVatRate(parsedVat),
         photoUploads: pendingPhotos.map((p) => p.upload),
         removedPhotoIds,
@@ -719,7 +724,7 @@ export function TransactionModal() {
             </div>
           ) : null}
 
-          {/* Account / Person who made the transaction */}
+          {/* Account / Person who made the transaction (locked to connected account) */}
           <div>
             <label
               htmlFor="tx-author-input"
@@ -730,12 +735,10 @@ export function TransactionModal() {
             <input
               id="tx-author-input"
               type="text"
-              disabled={isReadOnly}
-              maxLength={SCHEMA_LIMITS.authorNameMaxLength}
+              readOnly
+              disabled
               value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder={defaultAuthor}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 cursor-not-allowed opacity-90"
             />
           </div>
 
