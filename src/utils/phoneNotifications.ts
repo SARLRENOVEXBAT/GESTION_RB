@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
 export interface AppNotification {
   id: string;
   action: 'added' | 'updated';
@@ -49,15 +52,28 @@ export function saveStoredNotifications(uid: string, items: AppNotification[]): 
 }
 
 export function isPhoneNotificationSupported(): boolean {
+  if (Capacitor.isNativePlatform()) return true;
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
 export function getPhoneNotificationPermission(): PhoneNotificationStatus {
+  if (Capacitor.isNativePlatform()) {
+    return 'granted';
+  }
   if (!isPhoneNotificationSupported()) return 'unsupported';
   return Notification.permission;
 }
 
 export async function requestPhoneNotificationPermission(): Promise<PhoneNotificationStatus> {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const status = await LocalNotifications.requestPermissions();
+      return status.display === 'granted' ? 'granted' : 'denied';
+    } catch {
+      return 'denied';
+    }
+  }
+
   if (!isPhoneNotificationSupported()) return 'unsupported';
   try {
     const result = await Notification.requestPermission();
@@ -82,11 +98,46 @@ async function getReadyServiceWorkerRegistration(): Promise<ServiceWorkerRegistr
   }
 }
 
+function tagToNumericId(tag?: string): number {
+  if (!tag) return Math.floor(Date.now() % 2147483647);
+  let hash = 0;
+  for (let i = 0; i < tag.length; i++) {
+    hash = (hash * 31 + tag.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) || Math.floor(Date.now() % 2147483647);
+}
+
 export async function sendPhoneNotification(
   title: string,
   body: string,
   tag?: string
 ): Promise<boolean> {
+  // Mode APK Android / iOS natif via Capacitor
+  if (Capacitor.isNativePlatform()) {
+    try {
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display !== 'granted') {
+        const req = await LocalNotifications.requestPermissions();
+        if (req.display !== 'granted') return false;
+      }
+
+      await LocalNotifications.schedule({
+        notifications: [
+          {
+            id: tagToNumericId(tag),
+            title,
+            body,
+            schedule: { at: new Date(Date.now() + 200) },
+          },
+        ],
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Mode Web / PWA standard
   if (!isPhoneNotificationSupported()) return false;
   if (Notification.permission !== 'granted') return false;
 
