@@ -703,7 +703,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           // Non-fatal
         }
       );
-    } }
+    } 
 
     return () => {
       unsubProfile();
