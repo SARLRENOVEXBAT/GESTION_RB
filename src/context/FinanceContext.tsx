@@ -241,7 +241,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  const txFingerprintsRef = useRef>(new Map());
+  const txFingerprintsRef = useRef(new Map());
   const syncInFlightRef = useRef(false);
   const lastSyncedAtRef = useRef<number | null>(null);
   const recoveryTimerRef = useRef<number | null>(null);
