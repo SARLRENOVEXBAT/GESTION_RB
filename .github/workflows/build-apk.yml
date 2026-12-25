@@ -28,11 +28,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Installer les dépendances du projet
-        run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
+        run: npm install --legacy-peer-deps && npm install react-is jspdf jspdf-autotable --legacy-peer-deps
 
-      - name: Installer Capacitor, Firebase Auth, Filesystem, Share et Local Notifications
+      - name: Installer Capacitor, Firebase Auth, Filesystem, Share, Local & Push Notifications
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem@6.0.1 @capacitor/share@6.0.1 @capacitor/local-notifications@6 @capacitor-firebase/authentication --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem@6.0.1 @capacitor/share@6.0.1 @capacitor/local-notifications@6 @capacitor/push-notifications@6 @capacitor-firebase/authentication --legacy-peer-deps
 
       - name: Compiler l'application Web (Vite)
         run: npm run build
