@@ -30,9 +30,9 @@ jobs:
       - name: Installer les dépendances du projet
         run: npm install --legacy-peer-deps && npm install react-is --legacy-peer-deps
 
-      - name: Installer Capacitor, Firebase Auth, Filesystem et Share
+      - name: Installer Capacitor, Firebase Auth, Filesystem, Share et Local Notifications
         run: |
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem@6.0.1 @capacitor/share@6.0.1 @capacitor-firebase/authentication --legacy-peer-deps
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/filesystem@6.0.1 @capacitor/share@6.0.1 @capacitor/local-notifications@6.0.1 @capacitor-firebase/authentication --legacy-peer-deps
 
       - name: Compiler l'application Web (Vite)
         run: npm run build
@@ -43,6 +43,14 @@ jobs:
           npx cap add android
           cp google-services.json android/app/google-services.json
           npx cap sync android
+
+      - name: Ajouter la permission POST_NOTIFICATIONS (Android 13+)
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.POST_NOTIFICATIONS" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application|' "$MANIFEST"
+          fi
+          grep "POST_NOTIFICATIONS" "$MANIFEST"
 
       - name: Générer les icônes Android depuis icon.png
         run: |
