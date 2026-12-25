@@ -667,47 +667,43 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       }
     );
 
-    // Sent & incoming wallet invitations (requires verified email per security rules)
-    let unsubSentInv: Unsubscribe = () => {};
-    let unsubIncomingInv: Unsubscribe = () => {};
+    // Sent & incoming wallet invitations
+    const unsubSentInv: Unsubscribe = onSnapshot(
+      query(collection(db, 'walletInvitations'), where('ownerId', '==', uid), limit(100)),
+      (snap) => {
+        const list = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<WalletInvitation, 'id'>),
+        }));
+        list.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
+        setSentInvitations(list);
+      },
+      () => {
+        // Non-fatal if invitations temporarily unavailable
+      }
+    );
 
-    if (emailVerified) {
-      unsubSentInv = onSnapshot(
-        query(collection(db, 'walletInvitations'), where('ownerId', '==', uid), limit(100)),
+    let unsubIncomingInv: Unsubscribe = () => {};
+    if (userEmailLower) {
+      unsubIncomingInv = onSnapshot(
+        query(
+          collection(db, 'walletInvitations'),
+          where('inviteeEmail', '==', userEmailLower),
+          limit(50)
+        ),
         (snap) => {
           const list = snap.docs.map((d) => ({
             id: d.id,
             ...(d.data() as Omit<WalletInvitation, 'id'>),
           }));
           list.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
-          setSentInvitations(list);
+          setIncomingInvitations(list);
         },
         () => {
-          // Non-fatal if invitations temporarily unavailable
+          // Non-fatal
         }
       );
-
-      if (userEmailLower) {
-        unsubIncomingInv = onSnapshot(
-          query(
-            collection(db, 'walletInvitations'),
-            where('inviteeEmail', '==', userEmailLower),
-            limit(50)
-          ),
-          (snap) => {
-            const list = snap.docs.map((d) => ({
-              id: d.id,
-              ...(d.data() as Omit<WalletInvitation, 'id'>),
-            }));
-            list.sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
-            setIncomingInvitations(list);
-          },
-          () => {
-            // Non-fatal
-          }
-        );
-      }
-    }
+    } }
 
     return () => {
       unsubProfile();
