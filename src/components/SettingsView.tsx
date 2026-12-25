@@ -122,7 +122,19 @@ export function SettingsView() {
   const [exporting, setExporting] = useState(false);
 
   const defaultAccountName =
-    profile?.displayName || user?.displayName || user?.email || 'Utilisateur';
+    profile?.displayName && profile.displayName !== 'Utilisateur'
+      ? profile.displayName
+      : user?.displayName && user.displayName !== 'Utilisateur'
+        ? user.displayName
+        : (profile?.email || user?.email || 'Mon compte').split('@')[0];
+
+  const accountInitials =
+    defaultAccountName
+      .split(/[\s._-]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join('') || 'C';
 
   const handleCurrencyChange = async (next: CurrencyCode) => {
     if (!user) return;
@@ -894,11 +906,11 @@ export function SettingsView() {
           <section className="bg-white dark:bg-[#0E1A2D] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-2xl bg-brand-600 text-white font-bold text-lg flex items-center justify-center shrink-0 ring-2 ring-gold-500/40">
-                {(profile?.displayName || user?.displayName || 'U').charAt(0).toUpperCase()}
+                {accountInitials}
               </div>
               <div className="min-w-0">
                 <p className="text-base font-semibold text-slate-900 dark:text-slate-100 truncate">
-                  {profile?.displayName || user?.displayName || 'Mon compte'}
+                  {defaultAccountName}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                   {profile?.email || user?.email}
