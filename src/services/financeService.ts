@@ -5,6 +5,8 @@ import * as XLSX from 'xlsx';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import {
   collection,
   deleteDoc,
@@ -441,8 +443,6 @@ export async function updateTransaction(
   const survivingOldPhotoIds = oldPhotoIds.filter((pid) => !removedSet.has(pid));
   const walletChanged = newInput.walletId !== oldTx.walletId;
 
-  // If moving an existing transaction with surviving photos to another wallet,
-  // load them before building the atomic batch so we can copy them to the target wallet.
   let migratedPhotos: TransactionPhoto[] = [];
   if (walletChanged && survivingOldPhotoIds.length > 0) {
     migratedPhotos = await getTransactionPhotos(walletOwnerId, oldTx.walletId, survivingOldPhotoIds);
@@ -451,7 +451,6 @@ export async function updateTransaction(
 
   const batch = writeBatch(db);
 
-  // Delete removed photos from old wallet
   for (const pid of oldPhotoIds) {
     if (removedSet.has(pid)) {
       batch.delete(
@@ -460,7 +459,6 @@ export async function updateTransaction(
     }
   }
 
-  // Migrate surviving old photos if wallet changed
   const nextPhotoIds: string[] = [];
   const nextPhotoNames: string[] = [];
   for (const pid of survivingOldPhotoIds) {
@@ -499,7 +497,6 @@ export async function updateTransaction(
     }
   }
 
-  // Add any newly uploaded photos (capped to maxPhotosPerTransaction total)
   const newUploads: CompressedPhotoResult[] = [];
   if (Array.isArray(newInput.photoUploads) && newInput.photoUploads.length > 0) {
     newUploads.push(...newInput.photoUploads);
@@ -563,7 +560,6 @@ export async function updateTransaction(
     const txRef = doc(db, 'users', walletOwnerId, 'wallets', oldTx.walletId, 'transactions', oldTx.id);
     batch.update(txRef, commonFields);
   } else {
-    // Moved to another wallet owned by the same owner
     const oldRef = doc(db, 'users', walletOwnerId, 'wallets', oldTx.walletId, 'transactions', oldTx.id);
     const newRef = doc(db, 'users', walletOwnerId, 'wallets', newInput.walletId, 'transactions', oldTx.id);
     batch.delete(oldRef);
@@ -595,7 +591,6 @@ export async function updateTransaction(
     batch.set(newRef, movedPayload);
   }
 
-  // Compute combined wallet balance delta (reverse old, apply new)
   const oldDeltas = getWalletDeltas(oldTx);
   const newDeltas = getWalletDeltas({ ...newInput, amount });
   const combined: Record<string, number> = {};
@@ -725,11 +720,10 @@ export async function getTransactionPhotos(
 export async function fetchPhotosForTransactions(
   transactions: Transaction[],
   wallets: Wallet[]
-): Promise<void> {
+): Promise> {
   const result = new Map<string, TransactionPhoto>();
   const walletMap = new Map(wallets.map((w) => [w.id, w]));
 
-  // Only query wallets that actually have at least one transaction with photos
   const walletTargets = new Map<string, { ownerId: string; walletId: string; neededPhotoIds: Set<string> }>();
   for (const tx of transactions) {
     const pids = getTransactionPhotoIds(tx);
@@ -762,7 +756,6 @@ export async function fetchPhotosForTransactions(
           });
         }
       }
-      // Fallback for any photo beyond the 300-doc page
       for (const neededId of target.neededPhotoIds) {
         if (!result.has(neededId)) {
           const photo = await getTransactionPhoto(target.ownerId, target.walletId, neededId);
@@ -777,10 +770,6 @@ export async function fetchPhotosForTransactions(
   return result;
 }
 
-/**
-- Moves any legacy transactions for a wallet into the shared-capable wallet subcollection
-- so invited collaborators can view the full wallet history.
- */
 export async function migrateLegacyWalletTransactions(
   ownerUid: string,
   walletId: string,
@@ -862,7 +851,6 @@ export async function sendWalletInvitation(params: {
     throw new Error('Vous ne pouvez pas vous inviter vous-même.');
   }
 
-  // Ensure existing legacy transactions for this wallet are accessible to collaborators
   await migrateLegacyWalletTransactions(params.ownerUid, params.wallet.id, params.legacyTransactions);
 
   const id = generateId('inv');
@@ -1185,7 +1173,6 @@ export function exportCategoriesExcel(
 ): { mode: 'exported' | 'template'; count: number } {
   const walletNameById = new Map(wallets.map((w) => [w.id, w.name]));
 
-  // Gather every category & sub-category: all active categories + any legacy/shared category referenced by transactions across all wallets
   const categoryById = new Map<string, Category>();
   for (const cat of allCategories) {
     categoryById.set(cat.id, cat);
@@ -1276,14 +1263,14 @@ export function exportCategoriesExcel(
 
   const sheet = XLSX.utils.json_to_sheet(rows);
   sheet['!cols'] = [
-    { wch: 12 }, // Type
-    { wch: 28 }, // Catégorie
-    { wch: 36 }, // Sous-catégorie
-    { wch: 16 }, // Origine
-    { wch: 32 }, // Portefeuilles utilisés
-    { wch: 14 }, // Nb opérations
-    { wch: 12 }, // Couleur
-    { wch: 16 }, // Icône
+    { wch: 12 },
+    { wch: 28 },
+    { wch: 36 },
+    { wch: 16 },
+    { wch: 32 },
+    { wch: 14 },
+    { wch: 12 },
+    { wch: 16 },
   ];
 
   const workbook = XLSX.utils.book_new();
@@ -1442,7 +1429,6 @@ export async function parseCategoriesExcelFile(
     });
   };
 
-  // Detect if sheet uses recognizable column headers
   const headerKeys = objectRows.length > 0 ? Object.keys(objectRows[0]) : [];
   const findCol = (candidates: string[]) =>
     headerKeys.find((k) => candidates.includes(normalizeHeaderKey(k)));
@@ -1469,7 +1455,6 @@ export async function parseCategoriesExcelFile(
       );
     });
   } else {
-    // Fallback: headerless spreadsheet (Column A = Name, Column B = Type, Column C = Color, Column D = Icon)
     const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
     matrix.forEach((row, idx) => {
       if (!Array.isArray(row) || row.every((cell) => String(cell ?? '').trim() === '')) return;
@@ -1570,7 +1555,6 @@ export async function payRecurringBill(
   const path = `users/${uid}/recurring/${bill.id}`;
   const batch = writeBatch(db);
 
-  // 1. Log the transaction
   batch.set(doc(db, 'users', uid, 'transactions', txId), {
     userId: uid,
     walletId: bill.walletId,
@@ -1586,14 +1570,12 @@ export async function payRecurringBill(
     updatedAt: serverTimestamp(),
   });
 
-  // 2. Update wallet balance
   const delta = bill.type === 'expense' ? -bill.amount : bill.amount;
   batch.update(doc(db, 'users', uid, 'wallets', bill.walletId), {
     balance: increment(delta),
     updatedAt: serverTimestamp(),
   });
 
-  // 3. Advance nextDueDate
   batch.update(doc(db, 'users', uid, 'recurring', bill.id), {
     nextDueDate: advanceDate(bill.nextDueDate, bill.frequency),
     active: bill.active,
@@ -1607,10 +1589,6 @@ export async function payRecurringBill(
   }
 }
 
-/**
-- Seeds <= 10 realistic starter documents in one atomic batch on explicit user click.
-- Guarded by profile.hasSeededDemo === false.
- */
 export async function seedDemoData(
   uid: string,
   currency: CurrencyCode,
@@ -1629,14 +1607,13 @@ export async function seedDemoData(
   const bankId = generateId('w_bank');
   const cashId = generateId('w_cash');
 
-  // 2 Wallets
   batch.set(doc(db, 'users', uid, 'wallets', bankId), {
     userId: uid,
     name: 'Compte Courant',
     type: 'bank',
     currency,
     initialBalance: 1450,
-    balance: 2798.5, // reflects demo transactions below
+    balance: 2798.5,
     color: '#2563EB',
     icon: 'landmark',
     includeInTotal: true,
@@ -1658,7 +1635,6 @@ export async function seedDemoData(
     updatedAt: serverTimestamp(),
   });
 
-  // 5 Transactions
   const demoTxs = [
     {
       walletId: bankId,
@@ -1727,7 +1703,6 @@ export async function seedDemoData(
     });
   }
 
-  // 2 Budgets
   batch.set(doc(db, 'users', uid, 'budgets', generateId('b')), {
     userId: uid,
     categoryId: 'groceries',
@@ -1748,7 +1723,6 @@ export async function seedDemoData(
     updatedAt: serverTimestamp(),
   });
 
-  // 1 Recurring Bill
   const nextMonthFirst = format(addMonths(new Date(now.getFullYear(), now.getMonth(), 5), 1), 'yyyy-MM-dd');
   batch.set(doc(db, 'users', uid, 'recurring', generateId('rec')), {
     userId: uid,
@@ -1764,7 +1738,6 @@ export async function seedDemoData(
     updatedAt: serverTimestamp(),
   });
 
-  // Mark demo seeded once on profile
   batch.update(doc(db, 'users', uid), {
     hasSeededDemo: true,
     updatedAt: serverTimestamp(),
@@ -2101,22 +2074,22 @@ function buildExportRows(
 }
 
 const TX_SHEET_COLS = [
-  { wch: 12 }, // Date
-  { wch: 11 }, // Type
-  { wch: 20 }, // Portefeuille
-  { wch: 26 }, // Catégorie
-  { wch: 28 }, // Sous-catégorie
-  { wch: 15 }, // Montant TTC
-  { wch: 15 }, // Montant HT
-  { wch: 13 }, // Taux TVA (%)
-  { wch: 14 }, // Montant TVA
-  { wch: 8 },  // Devise
-  { wch: 13 }, // Comptabilisé
-  { wch: 22 }, // Compte
-  { wch: 30 }, // Note
-  { wch: 16 }, // Exclu du rapport
-  { wch: 10 }, // Nb photos
-  { wch: 38 }, // Photos jointes
+  { wch: 12 },
+  { wch: 11 },
+  { wch: 20 },
+  { wch: 26 },
+  { wch: 28 },
+  { wch: 15 },
+  { wch: 15 },
+  { wch: 13 },
+  { wch: 14 },
+  { wch: 8 },
+  { wch: 13 },
+  { wch: 22 },
+  { wch: 30 },
+  { wch: 16 },
+  { wch: 10 },
+  { wch: 38 },
 ];
 
 const TX_AMOUNT_COL_INDICES = [5, 6, 8];
@@ -2518,7 +2491,6 @@ export async function exportWalletCompleteExcel(
     credit: 'Carte de crédit',
   };
 
-  // Sheet 1: Transactions (all details)
   const txRows = buildExportRows(
     walletTxs,
     allWallets,
@@ -2528,7 +2500,6 @@ export async function exportWalletCompleteExcel(
   );
   const txSheet = buildTransactionsWorksheet(txRows, wallet.name, wallet.currency, defaultAccountName);
 
-  // Sheet 2: Comptabilité (matching AccountingView exactly)
   const accountingRows = [
     { Rubrique: 'Nom du portefeuille', Valeur: wallet.name, Unité: '' },
     { Rubrique: 'Type', Valeur: typeLabels[wallet.type] || wallet.type, Unité: '' },
@@ -2575,7 +2546,6 @@ export async function exportWalletCompleteExcel(
   accountingSheet['!cols'] = [{ wch: 48 }, { wch: 22 }, { wch: 10 }];
   applyExcelThousandsFormat(accountingSheet, [1]);
 
-  // Sheet 3: TVA (matching ReportsView exactly)
   const vatSheet = buildVatWorksheet([wallet], walletTxs, wallet.currency);
 
   const workbook = XLSX.utils.book_new();
@@ -2725,7 +2695,6 @@ export async function exportSelectedWalletsExcel(
 
   const targetRatePct = getSavedAccountingTargetRatePct();
 
-  // Sheet 1: Transactions (all details)
   const txRows = buildExportRows(
     scopedTxs,
     allWallets,
@@ -2740,7 +2709,6 @@ export async function exportSelectedWalletsExcel(
     defaultAccountName
   );
 
-  // Sheet 2: Comptabilité (per-wallet + GLOBAL recap matching AccountingView)
   let sumInitial = 0;
   let sumBalance = 0;
   let sumTxCount = 0;
@@ -2851,7 +2819,6 @@ export async function exportSelectedWalletsExcel(
   ];
   applyExcelThousandsFormat(accountingSheet, [3, 4, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17]);
 
-  // Sheet 3: TVA
   const vatSheet = buildVatWorksheet(selectedWallets, scopedTxs, selectedWallets[0].currency);
 
   const workbook = XLSX.utils.book_new();
@@ -3022,9 +2989,7 @@ function parseExcelNumber(raw: unknown): number | null {
   }
   const str = String(raw ?? '').trim();
   if (!str) return null;
-  // Remove currency letters, spaces, NBSP, %
   let cleaned = str.replace(/[\u00A0\s%]/g, '').replace(/[a-zA-Z€$£]+/g, '');
-  // Handle French decimal comma vs thousands dot/comma
   if (cleaned.includes(',') && cleaned.includes('.')) {
     if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
       cleaned = cleaned.replace(/\./g, '').replace(',', '.');
@@ -3227,7 +3192,6 @@ export async function parseWalletExcelFile(
     throw new Error('Le fichier Excel ne contient aucune feuille.');
   }
 
-  // Try to read optional wallet metadata from Comptabilité / Portefeuille sheet
   let metaWalletName = '';
   let metaWalletType: WalletType = 'bank';
   let metaCurrency: CurrencyCode | null = null;
@@ -3262,7 +3226,6 @@ export async function parseWalletExcelFile(
     }
   }
 
-  // Locate the Transactions sheet
   const txSheetName =
     workbook.SheetNames.find((n) => normalizeMatchText(n).includes('transaction')) ??
     workbook.SheetNames[0];
@@ -3315,7 +3278,6 @@ export async function parseWalletExcelFile(
     );
   }
 
-  // Helper to match an existing category or register a pending custom category
   const newCategoryMap = new Map<string, PendingImportCategory>();
 
   const matchOrQueueCategory = (
@@ -3348,7 +3310,6 @@ export async function parseWalletExcelFile(
 
     const sameTypeCats = existingCategories.filter((c) => c.type === type);
 
-    // 1. Exact match on formatted label or name + parent
     const exactMatch = sameTypeCats.find((c) => {
       const cNameNorm = normalizeMatchText(c.name);
       const cNameStripped = normalizeMatchText(stripTrailingParenSuffix(c.name));
@@ -3363,7 +3324,6 @@ export async function parseWalletExcelFile(
         if (!subMatches) return false;
         return !normParent || cParentNorm === normParent;
       }
-      // Only Catégorie provided (older export format or single-level category)
       return (
         cLabelNorm === normParent ||
         cNameNorm === normParent ||
@@ -3381,7 +3341,6 @@ export async function parseWalletExcelFile(
       };
     }
 
-    // 2. Fallback match ignoring parent if sub-category name uniquely matches
     if (normSub) {
       const subOnlyMatch = sameTypeCats.find((c) => {
         const cLabelNorm = normalizeMatchText(formatSubCategoryLabel(c));
@@ -3398,8 +3357,6 @@ export async function parseWalletExcelFile(
       }
     }
 
-    // 3. Queue a new custom category to create automatically
-    // Income categories are flat (no sub-categories); expense sub-categories get parent abbreviation in parentheses
     if (type === 'income') {
       const flatName = clampString(
         cleanParent || cleanSub || 'Autre revenu',
@@ -3476,7 +3433,6 @@ export async function parseWalletExcelFile(
     const parsedDate = dateCol ? parseExcelIsoDate(row[dateCol]) : null;
     const parsedType = parseExcelTxType(typeCol ? row[typeCol] : '', signedAmount);
 
-    // Skip placeholder or empty rows
     if (absAmount <= 0 || !parsedType) {
       skippedRows += 1;
       continue;
@@ -3547,7 +3503,6 @@ export async function parseWalletExcelFile(
   const truncated = parsedTxs.length > maxImportTxs;
   const finalTxs = truncated ? parsedTxs.slice(0, maxImportTxs) : parsedTxs;
 
-  // Keep only pending categories actually referenced by finalTxs
   const usedPendingKeys = new Set(
     finalTxs.map((t) => t.pendingCategoryKey).filter((k): k is string => Boolean(k))
   );
@@ -3630,7 +3585,6 @@ export async function importWalletFromExcel(
 ): Promise<{ walletId: string; importedCount: number; createdCategoriesCount: number }> {
   const path = `users/${uid}/wallets`;
 
-  // 1. Create any missing custom categories first
   const createdCategoryIdsByKey = new Map<string, string>();
   if (parsed.newCategories.length > 0) {
     const chunkSize = 150;
@@ -3663,7 +3617,6 @@ export async function importWalletFromExcel(
     }
   }
 
-  // 2. Create the new wallet or prepare the existing wallet
   const netDelta = sanitizeAmount(parsed.totalIncome - parsed.totalExpense);
   let targetWalletId = options.existingWalletId || '';
 
@@ -3703,7 +3656,6 @@ export async function importWalletFromExcel(
     }
   }
 
-  // 3. Write all transactions in safe Firestore batches under users/{uid}/wallets/{walletId}/transactions
   const txBatchSize = 200;
   for (let i = 0; i < parsed.transactions.length; i += txBatchSize) {
     const chunk = parsed.transactions.slice(i, i + txBatchSize);
@@ -3750,4 +3702,115 @@ export async function importWalletFromExcel(
     importedCount: parsed.transactions.length,
     createdCategoriesCount: createdCategoryIdsByKey.size,
   };
+}
+
+// =============================================================================
+// SAUVEGARDE JSON COMPLÈTE & EXPORT PDF MENSUEL PAR CHANTIER
+// =============================================================================
+
+export function exportFullBackupJson(data: {
+  wallets: Wallet[];
+  transactions: Transaction[];
+  budgets: Budget[];
+  categories: Category[];
+  recurringBills: RecurringBill[];
+}): void {
+  const backup = {
+    app: 'GESTION_RB',
+    exportedAt: new Date().toISOString(),
+    version: 1,
+    data,
+  };
+  const jsonString = JSON.stringify(backup, null, 2);
+  const blob = new Blob([jsonString], { type: 'application/json' });
+  const fileName = `gestion_rb-sauvegarde-${format(new Date(), 'yyyy-MM-dd')}.json`;
+  triggerBlobDownload(blob, fileName);
+}
+
+export function exportWalletMonthlyPdf(
+  wallet: Wallet,
+  allTransactions: Transaction[],
+  resolveCategory: CategoryResolver,
+  month?: string
+): void {
+  const targetMonth = month && /^\d{4}-\d{2}$/.test(month)
+    ? month
+    : format(new Date(), 'yyyy-MM');
+
+  const monthTxs = allTransactions
+    .filter(
+      (tx) =>
+        tx.walletId === wallet.id &&
+        tx.type !== 'transfer' &&
+        tx.date.startsWith(targetMonth)
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+
+  const m = computeWalletMetrics(wallet, monthTxs);
+  const docPdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const cur = wallet.currency || 'DZD';
+
+  docPdf.setFontSize(16);
+  docPdf.setTextColor(15, 23, 42);
+  docPdf.text('RENOVEX BAT · Fiche Comptable Mensuelle', 14, 18);
+
+  docPdf.setFontSize(10);
+  docPdf.setTextColor(71, 85, 105);
+  docPdf.text(`Portefeuille / Chantier : ${wallet.name}`, 14, 26);
+  docPdf.text(`Période : ${targetMonth}   |   Devise : ${cur}`, 14, 32);
+  docPdf.text(`Édité le : ${format(new Date(), 'dd/MM/yyyy')}`, 14, 38);
+
+  autoTable(docPdf, {
+    startY: 44,
+    head: [['Indicateur comptable', 'Montant', 'Détail']],
+    body: [
+      ['CA HT (Revenus comptabilisés HT)', formatShareAmount(m.accountedIncomeHt, cur), `${m.accountedCount} op. comptabilisées`],
+      ['ACHATS HT (Dépenses comptabilisées HT)', formatShareAmount(m.accountedExpenseHt, cur), `${m.pendingCount} op. en attente`],
+      ['Bénéfice comptable (CA HT − ACHATS HT)', formatShareAmount(m.profitHt, cur), `Marge : ${m.profitMarginHtPct.toFixed(1)} %`],
+      ['IBS (23 % du bénéfice comptable)', formatShareAmount(m.ibsAmount, cur), 'Taux 23 %'],
+      ['TVA Collectée (Revenus)', formatShareAmount(m.incomeVat, cur), ''],
+      ['TVA Déductible (Dépenses)', formatShareAmount(m.expenseVat, cur), ''],
+      ['Différence TVA', formatShareAmount(m.vatDifference, cur), m.vatDifference > 0 ? 'TVA à reverser' : 'Crédit / solde nul'],
+      ['Bénéfice net', formatShareAmount(m.netProfit, cur), 'Après IBS & TVA à reverser'],
+    ],
+    theme: 'grid',
+    headStyles: { fillColor: [22, 163, 74] },
+    styles: { fontSize: 9, cellPadding: 2.5 },
+  });
+
+  const lastY = (docPdf as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 110;
+  docPdf.setFontSize(11);
+  docPdf.setTextColor(15, 23, 42);
+  docPdf.text(`Opérations du mois (${monthTxs.length})`, 14, lastY + 10);
+
+  const txBody = monthTxs.length > 0
+    ? monthTxs.map((tx) => {
+        const catMeta = resolveCategoryMeta(resolveCategory, tx.categoryId, tx.type);
+        const typeLabel = tx.type === 'income' ? 'Revenu' : 'Dépense';
+        const ht = computeHtAmount(tx.amount, tx.vatRate, 'ttc');
+        return [
+          tx.date,
+          typeLabel,
+          catMeta.displayLabel,
+          formatShareAmount(tx.type === 'expense' ? -tx.amount : tx.amount, ''),
+          formatShareAmount(tx.type === 'expense' ? -ht : ht, ''),
+          tx.isAccounted ? 'Oui' : 'Non',
+          (tx.note || '').slice(0, 32),
+        ];
+      })
+    : [['—', '—', 'Aucune opération pour ce mois', '0', '0', '—', '']];
+
+  autoTable(docPdf, {
+    startY: lastY + 14,
+    head: [['Date', 'Type', 'Catégorie', 'TTC', 'HT', 'Compt.', 'Note']],
+    body: txBody,
+    theme: 'striped',
+    headStyles: { fillColor: [30, 41, 59] },
+    styles: { fontSize: 8, cellPadding: 2 },
+  });
+
+  const slug = wallet.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'chantier';
+  const fileName = `gestion_rb-${slug}-${targetMonth}.pdf`;
+  const pdfBlob = docPdf.output('blob');
+  triggerBlobDownload(pdfBlob, fileName);
 }
