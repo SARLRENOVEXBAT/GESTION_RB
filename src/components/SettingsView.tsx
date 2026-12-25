@@ -12,6 +12,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  Save,
   Sun,
   Trash2,
   Upload,
@@ -34,6 +35,7 @@ import {
   createCustomCategory,
   deleteCustomCategory,
   exportCategoriesExcel,
+  exportFullBackupJson,
   exportSelectedWalletsExcel,
   exportWalletImportTemplateExcel,
   importCustomCategoriesBatch,
@@ -54,7 +56,6 @@ import {
 } from '../types/finance';
 import { IconBadge, RenderIcon } from './IconBadge';
 import { PendingInvitationsCard } from './PendingInvitationsCard';
-import { PWAInstallButton } from './PWAInstallButton';
 
 type ExportScope = 'all' | 'custom';
 
@@ -130,6 +131,21 @@ export function SettingsView() {
       showToast(`Devise par défaut mise à jour (${next})`);
     } catch {
       showToast('Erreur lors du changement de devise', 'error');
+    }
+  };
+
+  const handleFullBackupJson = () => {
+    try {
+      exportFullBackupJson({
+        wallets,
+        transactions,
+        budgets,
+        categories: allCategories,
+        recurringBills,
+      });
+      showToast('Sauvegarde JSON complète générée');
+    } catch {
+      showToast('Impossible de générer la sauvegarde JSON', 'error');
     }
   };
 
@@ -872,7 +888,7 @@ export function SettingsView() {
           </section>
         </div>
 
-        {/* Right Column: Account, Preferences & Single Export Button */}
+        {/* Right Column: Account, Preferences & Export */}
         <div className="lg:col-span-5 space-y-5">
           {/* Profile Card */}
           <section className="bg-white dark:bg-[#0E1A2D] border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 space-y-5">
@@ -955,17 +971,24 @@ export function SettingsView() {
                 </button>
               </div>
 
-              {/* Application mobile (PWA) */}
-              <div className="py-3.5 flex items-center justify-between gap-3">
+              {/* Sauvegarde complète (JSON) */}
+              <div className="py-4 flex items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    Application mobile
+                    Sauvegarder mes données
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Installer Gestion_RB sur votre téléphone
+                    Exporter une copie de secours complète (.json) vers Drive, WhatsApp ou e-mail
                   </p>
                 </div>
-                <PWAInstallButton variant="settings" />
+                <button
+                  type="button"
+                  onClick={handleFullBackupJson}
+                  className="min-h-[42px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                >
+                  <Save size={15} />
+                  JSON
+                </button>
               </div>
 
               {/* Importer un portefeuille (Excel) */}
