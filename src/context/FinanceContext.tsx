@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { Capacitor } from '@capacitor/core';
+import { PushNotifications } from '@capacitor/push-notifications';
 import {
   collection,
   doc,
@@ -16,6 +18,8 @@ import {
   limit,
   onSnapshot,
   query,
+  serverTimestamp,
+  setDoc,
   waitForPendingWrites,
   where,
   type DocumentData,
@@ -237,7 +241,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  const txFingerprintsRef = useRef<Map<string, string>>(new Map());
+  const txFingerprintsRef = useRef>(new Map());
   const syncInFlightRef = useRef(false);
   const lastSyncedAtRef = useRef<number | null>(null);
   const recoveryTimerRef = useRef<number | null>(null);
@@ -368,6 +372,63 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
   const userEmailLower = user?.email?.trim().toLowerCase() || '';
   const emailVerified = Boolean(user?.emailVerified);
 
+  // Register native FCM Push Token on Android/iOS and store it in Firestore under users/{uid}/fcmTokens/{token}
+  useEffect(() => {
+    if (!authReady || !uid || !Capacitor.isNativePlatform()) return;
+
+    let cancelled = false;
+
+    const initPushNotifications = async () => {
+      try {
+        const perm = await PushNotifications.checkPermissions();
+        if (perm.receive !== 'granted') {
+          const req = await PushNotifications.requestPermissions();
+          if (req.receive !== 'granted') return;
+        }
+
+        await PushNotifications.removeAllListeners();
+
+        await PushNotifications.addListener('registration', async (token) => {
+          if (cancelled || !token?.value) return;
+          try {
+            await setDoc(
+              doc(db, 'users', uid, 'fcmTokens', token.value),
+              {
+                token: token.value,
+                platform: Capacitor.getPlatform(),
+                updatedAt: serverTimestamp(),
+              },
+              { merge: true }
+            );
+          } catch (err) {
+            console.warn('Failed to save FCM token to Firestore:', err);
+          }
+        });
+
+        await PushNotifications.addListener('registrationError', (err) => {
+          console.warn('FCM registration error:', err);
+        });
+
+        await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+          if (cancelled) return;
+          const title = notification.title || 'RENOVEX BAT';
+          const body = notification.body || 'Nouvelle activité sur un portefeuille';
+          void sendPhoneNotification(title, body, notification.id || `push-${Date.now()}`);
+        });
+
+        await PushNotifications.register();
+      } catch (err) {
+        console.warn('PushNotifications initialization skipped:', err);
+      }
+    };
+
+    void initPushNotifications();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, uid]);
+
   // Load persisted notifications when active user changes
   useEffect(() => {
     txFingerprintsRef.current.clear();
@@ -438,11 +499,13 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       }
 
       const createdNotifs: AppNotification[] = [];
+      const currentUid = auth.currentUser?.uid;
 
       for (const change of snap.docChanges()) {
+        const rawData = change.doc.data() as Omit<Transaction, 'id'> & { createdByUid?: string };
         const tx: Transaction = {
           id: change.doc.id,
-          ...(change.doc.data() as Omit<Transaction, 'id'>),
+          ...rawData,
           storageLocation,
         };
         const key = `${tx.userId}:${tx.id}`;
@@ -466,6 +529,11 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           if (prevFp === nextFp) continue;
           txFingerprintsRef.current.set(key, nextFp);
         } else {
+          continue;
+        }
+
+        // Ne pas envoyer de notification locale à l'utilisateur qui vient lui-même d'ajouter l'opération
+        if (change.type === 'added' && currentUid && rawData.createdByUid === currentUid) {
           continue;
         }
 
@@ -703,7 +771,7 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
           // Non-fatal
         }
       );
-    } 
+    }
 
     return () => {
       unsubProfile();
