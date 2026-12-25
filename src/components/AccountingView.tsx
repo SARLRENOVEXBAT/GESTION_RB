@@ -3,17 +3,12 @@ import {
   ArrowLeft,
   ChevronRight,
   Eye,
-  FileText,
   Plus,
   Wallet as WalletIcon,
 } from 'lucide-react';
 import { formatMoney, getAmountColorClass } from '../constants/categories';
 import { useFinance } from '../context/FinanceContext';
-import {
-  computeHtAmount,
-  computeVatAmount,
-  exportWalletMonthlyPdf,
-} from '../services/financeService';
+import { computeHtAmount, computeVatAmount } from '../services/financeService';
 import type { CurrencyCode } from '../types/finance';
 import {
   DateRangeFilterBar,
@@ -51,8 +46,6 @@ export function AccountingView() {
     openWalletModal,
     accountingWalletId: activeWalletId,
     setAccountingWalletId: setActiveWalletId,
-    getCategoryById,
-    showToast,
   } = useFinance();
 
   const [targetRateStr, setTargetRateStr] = useState<string>(() => {
@@ -271,20 +264,6 @@ export function AccountingView() {
   }, [walletTransactions, targetRatePct]);
 
   const periodLabel = getDatePeriodLabel(dateFilter);
-
-  const handleExportPdf = () => {
-    if (!activeWallet) return;
-    try {
-      const month =
-        dateFilter.mode === 'month' && /^\d{4}-\d{2}$/.test(dateFilter.month)
-          ? dateFilter.month
-          : undefined;
-      exportWalletMonthlyPdf(activeWallet, transactions, getCategoryById, month);
-      showToast(`Fiche PDF générée pour « ${activeWallet.name} »`);
-    } catch {
-      showToast('Erreur lors de la génération du PDF', 'error');
-    }
-  };
 
   const renderRecapCard = (
     title: string,
@@ -731,7 +710,7 @@ export function AccountingView() {
 
   return (
     <div className="space-y-5">
-      {/* Back Header + Wallet Identity + PDF Export / Role */}
+      {/* Back Header + Wallet Identity + Role */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <button
@@ -753,22 +732,14 @@ export function AccountingView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            className="min-h-[38px] px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <FileText size={15} />
-            Fiche PDF
-          </button>
-          {!walletEditable && (
+        {!walletEditable && (
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <span className="min-h-[36px] px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5">
               <Eye size={14} />
               Observateur · lecture seule
             </span>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Flexible Date Period Picker */}
