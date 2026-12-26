@@ -126,10 +126,35 @@ function sanitizeHexColor(color: string, fallback = '#16A34A'): string {
   return SCHEMA_LIMITS.hexColorPattern.test(color) ? color : fallback;
 }
 
-function generateId(prefix: string): string {
-  const rand = Math.random().toString(36).slice(2, 10);
-  const ts = Date.now().toString(36);
-  return `${prefix}_${ts}_${rand}`;
+const DRIVE_UPLOAD_URL =
+  'https://script.google.com/macros/s/AKfycbw3_Z7QGO9um8dp6HmeAzvkcwii7qWN9su70T-QW-_acLlBREPiP3J1RnmNZAXzOpQcdg/exec';
+
+async function uploadPhotoToGoogleDrive(
+  upload: CompressedPhotoResult
+): Promise<string> {
+  const response = await fetch(DRIVE_UPLOAD_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({
+      base64: upload.dataUrl,
+      mimeType: upload.mimeType || 'image/jpeg',
+      fileName: upload.fileName || `facture_${Date.now()}.jpg`,
+    }),
+  });
+  if (!response.ok) {
+    throw new Error(`Erreur Google Drive (${response.status})`);
+  }
+  const result = (await response.json()) as {
+    ok?: boolean;
+    url?: string;
+    error?: string;
+  };
+  if (!result.ok || !result.url) {
+    throw new Error(
+      result.error || "Impossible d'enregistrer la photo sur Google Drive."
+    );
+  }
+  return result.url;
 }
 
 export async function ensureUserProfile(user: User): Promise<UserProfile> {
@@ -370,14 +395,21 @@ export async function createTransaction(
         'transactionPhotos',
         photoId
       );
+      let storedDataUrl = upload.dataUrl;
+      try {
+        storedDataUrl = await uploadPhotoToGoogleDrive(upload);
+      } catch (err) {
+        console.warn('Upload Drive échoué, repli base64 Firestore :', err);
+      }
+
       batch.set(photoRef, {
         ownerId: walletOwnerId,
         walletId: input.walletId,
         transactionId: id,
         fileName: cleanPhotoName,
         mimeType: upload.mimeType,
-        dataUrl: upload.dataUrl,
-        sizeBytes: upload.sizeBytes,
+        dataUrl: storedDataUrl,
+        sizeBytes: storedDataUrl.startsWith('http') ? 0 : upload.sizeBytes,
         createdByUid: actorUid || walletOwnerId,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -512,6 +544,13 @@ export async function updateTransaction(
     nextPhotoIds.push(newPhotoId);
     nextPhotoNames.push(cleanPhotoName);
 
+    let storedDataUrl = upload.dataUrl;
+    try {
+      storedDataUrl = await uploadPhotoToGoogleDrive(upload);
+    } catch (err) {
+      console.warn('Upload Drive échoué, repli base64 Firestore :', err);
+    }
+
     batch.set(
       doc(db, 'users', walletOwnerId, 'wallets', newInput.walletId, 'transactionPhotos', newPhotoId),
       {
@@ -520,8 +559,8 @@ export async function updateTransaction(
         transactionId: oldTx.id,
         fileName: cleanPhotoName,
         mimeType: upload.mimeType,
-        dataUrl: upload.dataUrl,
-        sizeBytes: upload.sizeBytes,
+        dataUrl: storedDataUrl,
+        sizeBytes: storedDataUrl.startsWith('http') ? 0 : upload.sizeBytes,
         createdByUid: actorUid || walletOwnerId,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
