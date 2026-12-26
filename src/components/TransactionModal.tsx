@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  Plus,
   Eye,
   ImagePlus,
   Loader2,
