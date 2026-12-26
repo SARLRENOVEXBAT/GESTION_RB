@@ -14,6 +14,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import {
+  buildSubCategoryNameWithAbbr,
   CUSTOM_EXPENSE_PARENT_GROUP,
   formatMoney,
   formatSubCategoryLabel,
@@ -94,15 +95,29 @@ export function TransactionModal() {
   const [quickCatName, setQuickCatName] = useState('');
   const [creatingCat, setCreatingCat] = useState(false);
 
+  const [quickParentName, setQuickParentName] = useState('');
+
+  const previewParentName =
+    quickCatMode === 'parent' ? quickParentName.trim().toUpperCase() : parentCategory;
+
+  const previewFormattedSubName = useMemo(() => {
+    const cleanSub = quickCatName.trim();
+    if (!cleanSub || !previewParentName) return '';
+    return buildSubCategoryNameWithAbbr(
+      cleanSub,
+      previewParentName,
+      SCHEMA_LIMITS.categoryNameMaxLength
+    );
+  }, [quickCatName, previewParentName]);
+
   const handleQuickCreateCategory = async () => {
     if (!user || creatingCat) return;
-    const cleanName = quickCatName.trim();
-    if (!cleanName) return;
-
     setError(null);
     setCreatingCat(true);
     try {
       if (quickCatMode === 'income') {
+        const cleanName = quickCatName.trim();
+        if (!cleanName) return;
         const newId = await createCustomCategory(user.uid, {
           name: cleanName,
           type: 'income',
@@ -112,9 +127,19 @@ export function TransactionModal() {
         setCategoryId(newId);
         showToast('Catégorie ajoutée');
       } else if (quickCatMode === 'parent') {
-        const upperParent = cleanName.toUpperCase();
+        const upperParent = quickParentName.trim().toUpperCase();
+        const cleanSub = quickCatName.trim();
+        if (!upperParent || !cleanSub) {
+          setError('Veuillez saisir la catégorie ET la sous-catégorie.');
+          return;
+        }
+        const finalSubName = buildSubCategoryNameWithAbbr(
+          cleanSub,
+          upperParent,
+          SCHEMA_LIMITS.categoryNameMaxLength
+        );
         const newId = await createCustomCategory(user.uid, {
-          name: cleanName,
+          name: finalSubName,
           parentCategory: upperParent,
           type: 'expense',
           icon: 'tag',
@@ -122,10 +147,17 @@ export function TransactionModal() {
         });
         setParentCategory(upperParent);
         setCategoryId(newId);
-        showToast('Catégorie ajoutée');
+        showToast(`Catégorie ${upperParent} ajoutée`);
       } else if (quickCatMode === 'sub') {
+        const cleanSub = quickCatName.trim();
+        if (!cleanSub) return;
+        const finalSubName = buildSubCategoryNameWithAbbr(
+          cleanSub,
+          parentCategory,
+          SCHEMA_LIMITS.categoryNameMaxLength
+        );
         const newId = await createCustomCategory(user.uid, {
-          name: cleanName,
+          name: finalSubName,
           parentCategory,
           type: 'expense',
           icon: selectedCategory?.icon || 'tag',
@@ -134,10 +166,11 @@ export function TransactionModal() {
         setCategoryId(newId);
         showToast('Sous-catégorie ajoutée');
       }
+      setQuickParentName('');
       setQuickCatName('');
       setQuickCatMode('none');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la création.');
+      setError(err instanceof Error ? err.message : 'Impossible de créer la catégorie.');
     } finally {
       setCreatingCat(false);
     }
@@ -730,37 +763,60 @@ export function TransactionModal() {
                   )}
                 </div>
                 {quickCatMode === 'parent' && (
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#091322] border border-brand-500/60 space-y-2.5 mt-1">
                     <input
                       type="text"
                       autoFocus
-                      maxLength={SCHEMA_LIMITS.categoryNameMaxLength}
-                      value={quickCatName}
-                      onChange={(e) => setQuickCatName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          void handleQuickCreateCategory();
-                        }
-                      }}
-                      placeholder="Nom de la nouvelle catégorie..."
-                      className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#091322] border border-brand-500 text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                      maxLength={SCHEMA_LIMITS.categoryParentMaxLength}
+                      value={quickParentName}
+                      onChange={(e) => setQuickParentName(e.target.value)}
+                      placeholder="1. Nom de la catégorie (ex: MENUISERIE)"
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E1A2D] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
                     />
-                    <button
-                      type="button"
-                      disabled={creatingCat || !quickCatName.trim()}
-                      onClick={() => void handleQuickCreateCategory()}
-                      className="min-h-[38px] px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {creatingCat ? '...' : 'Ajouter'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setQuickCatMode('none')}
-                      className="min-h-[38px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs cursor-pointer"
-                    >
-                      <X size={14} />
-                    </button>
+                    {quickParentName.trim() && (
+                      <div className="space-y-1.5">
+                        <input
+                          type="text"
+                          maxLength={SCHEMA_LIMITS.categoryNameMaxLength}
+                          value={quickCatName}
+                          onChange={(e) => setQuickCatName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              void handleQuickCreateCategory();
+                            }
+                          }}
+                          placeholder="2. Nom de la sous-catégorie (ex: Achat bois)"
+                          className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E1A2D] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
+                        />
+                        {previewFormattedSubName && (
+                          <p className="text-[11px] text-brand-700 dark:text-gold-400 font-medium">
+                            Sera enregistré comme : <span className="font-bold">{previewFormattedSubName}</span>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickParentName('');
+                          setQuickCatName('');
+                          setQuickCatMode('none');
+                        }}
+                        className="min-h-[34px] px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        disabled={creatingCat || !quickParentName.trim() || !quickCatName.trim()}
+                        onClick={() => void handleQuickCreateCategory()}
+                        className="min-h-[34px] px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        {creatingCat ? 'Ajout...' : 'Ajouter'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -812,7 +868,10 @@ export function TransactionModal() {
                   )}
                 </div>
                 {quickCatMode === 'sub' && (
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="p-3 rounded-2xl bg-slate-50 dark:bg-[#091322] border border-brand-500/60 space-y-2 mt-1">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Catégorie sélectionnée : <span className="font-bold text-slate-900 dark:text-slate-100">{parentCategory}</span>
+                    </p>
                     <input
                       type="text"
                       autoFocus
@@ -825,24 +884,34 @@ export function TransactionModal() {
                           void handleQuickCreateCategory();
                         }
                       }}
-                      placeholder={`Nouvelle sous-catégorie (${parentCategory})...`}
-                      className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#091322] border border-brand-500 text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                      placeholder="Nom de la sous-catégorie..."
+                      className="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#0E1A2D] border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-brand-500"
                     />
-                    <button
-                      type="button"
-                      disabled={creatingCat || !quickCatName.trim()}
-                      onClick={() => void handleQuickCreateCategory()}
-                      className="min-h-[38px] px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
-                    >
-                      {creatingCat ? '...' : 'Ajouter'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setQuickCatMode('none')}
-                      className="min-h-[38px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs cursor-pointer"
-                    >
-                      <X size={14} />
-                    </button>
+                    {previewFormattedSubName && (
+                      <p className="text-[11px] text-brand-700 dark:text-gold-400 font-medium">
+                        Sera enregistré comme : <span className="font-bold">{previewFormattedSubName}</span>
+                      </p>
+                    )}
+                    <div className="flex items-center justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickCatName('');
+                          setQuickCatMode('none');
+                        }}
+                        className="min-h-[34px] px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium cursor-pointer"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        type="button"
+                        disabled={creatingCat || !quickCatName.trim()}
+                        onClick={() => void handleQuickCreateCategory()}
+                        className="min-h-[34px] px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                      >
+                        {creatingCat ? 'Ajout...' : 'Ajouter'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
