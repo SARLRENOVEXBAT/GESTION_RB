@@ -57,6 +57,36 @@ import {
 import { IconBadge, RenderIcon } from './IconBadge';
 import { PendingInvitationsCard } from './PendingInvitationsCard';
 
+const CATEGORY_SVG_ICONS = [
+  'ALIMENTATION.svg',
+  'ASSURANCES.svg',
+  'BA 13.svg',
+  'BETON ARMÈ.svg',
+  'BUREAU ET PAPERASSE.svg',
+  'CADEAUX & DONS.svg',
+  'ENDUIT PLATRE.svg',
+  'ETANCHEITÈ.svg',
+  'FACADE.svg',
+  'FACTURES.svg',
+  'IMPOTS.svg',
+  'LOCATION ET CITERNES.svg',
+  'MACONNERIE ET ENDUIT CIMENT.svg',
+  'MENUISERIE BOIS.svg',
+  'MENUISERIE MÈTTALIQUE.svg',
+  'MENUISERIE PVC FENETRE ET PF.svg',
+  'PEINTURE.svg',
+  'PLOMBERIE.svg',
+  'QUINCAILLERIE ET DIVERS.svg',
+  'REVETEMENTS SOL ET MUR.svg',
+  'SALAIRE.svg',
+  'SANTÈ ET FORME.svg',
+  'TERRASSEMENT.svg',
+  'TRANSFERT SORTANT.svg',
+  'TRANSPORTS.svg',
+  'TRAVAUX DIVERS.svg',
+  'VOITURES.svg',
+] as const;
+
 type ExportScope = 'all' | 'custom';
 
 export function SettingsView() {
@@ -834,21 +864,30 @@ export function SettingsView() {
                   <span className="block text-xs font-medium text-slate-600 dark:text-slate-400">
                     Icône
                   </span>
-                  <div className="flex flex-wrap gap-2">
-                    {CUSTOM_CATEGORY_ICONS.map((ic) => (
-                      <button
-                        key={ic}
-                        type="button"
-                        onClick={() => setCatIcon(ic)}
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center border transition-colors cursor-pointer ${
-                          catIcon === ic
-                            ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-gold-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0E1A2D] text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        <RenderIcon icon={ic} size={18} />
-                      </button>
-                    ))}
+                  <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-1">
+                    {CATEGORY_SVG_ICONS.map((filename) => {
+                      const iconValue = `./category-icons/${filename}`;
+                      const isSelected = catIcon === iconValue;
+                      return (
+                        <button
+                          key={filename}
+                          type="button"
+                          onClick={() => setCatIcon(iconValue)}
+                          title={filename.replace('.svg', '')}
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center p-1.5 border transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'border-brand-600 bg-brand-50 dark:bg-brand-900/50 ring-2 ring-brand-500/40'
+                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0E1A2D] hover:bg-slate-50 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          <img
+                            src={iconValue}
+                            alt={filename.replace('.svg', '')}
+                            className="w-7 h-7 object-contain"
+                          />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
