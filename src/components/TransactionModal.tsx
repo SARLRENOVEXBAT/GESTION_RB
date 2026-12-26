@@ -102,35 +102,37 @@ function getParentCategoryIconSrc(name: string): string | null {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
 
-  if (n.includes('ALIMENTATION')) return '/category-icons/alimentation.png';
-  if (n.includes('ASSURANCE')) return '/category-icons/assurances.png';
-  if (n.includes('BA 13') || n.includes('BA13')) return '/category-icons/ba_13.png';
-  if (n.includes('BETON')) return '/category-icons/beton_arme.png';
-  if (n.includes('BUREAU') || n.includes('PAPERASSE')) return '/category-icons/bureau_et_paperasse.png';
-  if (n.includes('CADEAU') || n.includes('DON')) return '/category-icons/cadeaux_dons.png';
-  if (n.includes('ELECTRICITE')) return '/category-icons/electricite.png';
-  if (n.includes('ENDUIT PLATRE') || n.includes('PLATRE')) return '/category-icons/enduit_platre.png';
-  if (n.includes('ETANCHIETE') || n.includes('ETANCHEITE')) return '/category-icons/etanchiete.png';
-  if (n.includes('FACADE')) return '/category-icons/facade.png';
-  if (n.includes('FACTURE')) return '/category-icons/factures.png';
-  if (n.includes('IMPOT')) return '/category-icons/impots.png';
-  if (n.includes('ENGIN') || n.includes('CITERNE')) return '/category-icons/location_engins_et_citernes.png';
-  if (n.includes('PEINTURE')) return '/category-icons/peinture.png';
-  if (n.includes('MACONNERIE') || n.includes('CIMENT')) return '/category-icons/maconnerie_et_enduit_ciment.png';
-  if (n.includes('MENUISERIE BOIS')) return '/category-icons/menuiserie_bois.png';
-  if (n.includes('MENUISERIE METALLIQUE')) return '/category-icons/menuiserie_metallique.png';
-  if (n.includes('MENUISERIE PVC') || n.includes('FENETRE')) return '/category-icons/menuiserie_pvc_fenetre_et_pf.png';
-  if (n.includes('PLOMBERIE')) return '/category-icons/plomberie.png';
-  if (n.includes('QUINCAILLERIE')) return '/category-icons/quincaillerie_et_divers.png';
-  if (n.includes('REVETEMENT') || n.includes('SOL')) return '/category-icons/revetements_sol_et_mur.png';
-  if (n.includes('SALAIRE')) return '/category-icons/salaire.png';
-  if (n.includes('SANTE') || n.includes('FORME')) return '/category-icons/sante_et_forme.png';
-  if (n.includes('TERRASSEMENT')) return '/category-icons/terrassement.png';
-  if (n.includes('TRANSFERT')) return '/category-icons/transfert_sortant.png';
-  if (n.includes('TRANSPORT')) return '/category-icons/transports.png';
-  if (n.includes('TRAVAUX DIVERS')) return '/category-icons/travaux_divers.png';
-  if (n.includes('VOITURE')) return '/category-icons/voitures.png';
+  const base = './category-icons/';
 
+  if (n.includes('ALIMENTATION')) return `${base}ALIMENTATION.png`;
+  if (n.includes('ASSURANCE')) return `${base}ASSURANCES.png`;
+  if (n.includes('BA 13') || n.includes('BA13')) return `${base}BA 13.png`;
+  if (n.includes('BETON')) return `${base}BETON ARMÈ.png`;
+  if (n.includes('BUREAU') || n.includes('PAPERASSE')) return `${base}BUREAU ET PAPERASSE.png`;
+  if (n.includes('CADEAU') || n.includes('DON')) return `${base}CADEAUX & DONS.png`;
+  if (n.includes('ENDUIT PLATRE') || n.includes('PLATRE')) return `${base}ENDUIT PLATRE.png`;
+  if (n.includes('ETANCHIETE') || n.includes('ETANCHEITE')) return `${base}ETANCHEITÈ.png`;
+  if (n.includes('FACADE')) return `${base}FACADE.png`;
+  if (n.includes('FACTURE')) return `${base}FACTURES.png`;
+  if (n.includes('IMPOT')) return `${base}IMPOTS.png`;
+  if (n.includes('ENGIN') || n.includes('CITERNE')) return `${base}LOCATION ET CITERNES.png`;
+  if (n.includes('MACONNERIE') || n.includes('CIMENT')) return `${base}MACONNERIE ET ENDUIT CIMENT.png`;
+  if (n.includes('MENUISERIE BOIS')) return `${base}MENUISERIE BOIS.png`;
+  if (n.includes('MENUISERIE METALLIQUE')) return `${base}MENUISERIE MÈTTALIQUE.png`;
+  if (n.includes('MENUISERIE PVC') || n.includes('FENETRE')) return `${base}MENUISERIE PVC FENETRE ET PF.png`;
+  if (n.includes('PEINTURE')) return `${base}PEINTURE.png`;
+  if (n.includes('PLOMBERIE')) return `${base}PLOMBERIE.png`;
+  if (n.includes('QUINCAILLERIE')) return `${base}QUINCAILLERIE ET DIVERS.png`;
+  if (n.includes('REVETEMENT') || n.includes('SOL')) return `${base}REVETEMENTS SOL ET MUR.png`;
+  if (n.includes('SALAIRE')) return `${base}SALAIRE.png`;
+  if (n.includes('SANTE') || n.includes('FORME')) return `${base}SANTÈ ET FORME.png`;
+  if (n.includes('TERRASSEMENT')) return `${base}TERRASSEMENT.png`;
+  if (n.includes('TRANSFERT')) return `${base}TRANSFERT SORTANT.png`;
+  if (n.includes('TRANSPORT')) return `${base}TRANSPORTS.png`;
+  if (n.includes('TRAVAUX DIVERS')) return `${base}TRAVAUX DIVERS.png`;
+  if (n.includes('VOITURE')) return `${base}VOITURES.png`;
+
+  // ÉLECTRICITÉ n'est pas encore dans le dossier : on retourne null pour afficher ⚡ en secours
   return null;
 }
 
