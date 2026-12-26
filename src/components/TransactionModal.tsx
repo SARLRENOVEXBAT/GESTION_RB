@@ -94,7 +94,40 @@ export function TransactionModal() {
   const [quickCatMode, setQuickCatMode] = useState<'none' | 'parent' | 'sub' | 'income'>('none');
   const [quickCatName, setQuickCatName] = useState('');
   const [creatingCat, setCreatingCat] = useState(false);
+  const HIDDEN_PARENTS_STORAGE_KEY = 'gestion_rb_hidden_parent_categories';
 
+const [hiddenParents, setHiddenParents] = useState<string[]>(() => {
+  try {
+    const raw = localStorage.getItem(HIDDEN_PARENTS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+});
+
+const toggleParentVisibility = (parentName: string) => {
+  if (!parentName) return;
+  setHiddenParents((prev) => {
+    const exists = prev.includes(parentName);
+    const next = exists ? prev.filter((p) => p !== parentName) : [...prev, parentName];
+    try {
+      localStorage.setItem(HIDDEN_PARENTS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage quota errors
+    }
+    return next;
+  });
+};
+
+const showAllParentCategories = () => {
+  setHiddenParents([]);
+  try {
+    localStorage.removeItem(HIDDEN_PARENTS_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+};
   const [quickParentName, setQuickParentName] = useState('');
 
   const previewParentName =
@@ -717,12 +750,23 @@ export function TransactionModal() {
             <div className="space-y-3">
               {/* Parent Category */}
               <div className="space-y-1.5">
-                <label
-                  htmlFor="tx-parent-category-select"
-                  className="block text-xs font-medium text-slate-500 dark:text-slate-400"
-                >
-                  Catégorie
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="tx-parent-category-select"
+                    className="block text-xs font-medium text-slate-500 dark:text-slate-400"
+                  >
+                    Catégorie
+                  </label>
+                  {hiddenParents.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={showAllParentCategories}
+                      className="text-[11px] font-semibold text-brand-600 dark:text-gold-400 hover:underline cursor-pointer"
+                    >
+                      Afficher tous ({hiddenParents.length})
+                    </button>
+                  )}
+                </div>
                 <div className="flex items-center gap-2">
                   <select
                     id="tx-parent-category-select"
@@ -741,12 +785,46 @@ export function TransactionModal() {
                     }}
                     className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500"
                   >
-                    {expenseParentCategories.map((groupName) => (
-                      <option key={groupName} value={groupName} className="text-xs">
-                        {groupName}
-                      </option>
-                    ))}
+                    {expenseParentCategories
+                      .filter(
+                        (groupName) =>
+                          !hiddenParents.includes(groupName) || groupName === parentCategory
+                      )
+                      .map((groupName) => (
+                        <option key={groupName} value={groupName} className="text-xs">
+                          {groupName}
+                        </option>
+                      ))}
                   </select>
+
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!hiddenParents.includes(parentCategory)}
+                      title={
+                        hiddenParents.includes(parentCategory)
+                          ? 'Catégorie éteinte (cliquer pour réafficher)'
+                          : 'Éteindre cette catégorie (ne plus l’afficher la prochaine fois)'
+                      }
+                      disabled={!parentCategory}
+                      onClick={() => toggleParentVisibility(parentCategory)}
+                      className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-40 ${
+                        !hiddenParents.includes(parentCategory)
+                          ? 'bg-emerald-500'
+                          : 'bg-slate-300 dark:bg-slate-700'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          !hiddenParents.includes(parentCategory)
+                            ? 'translate-x-6'
+                            : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  )}
+
                   {!isReadOnly && (
                     <button
                       type="button"
