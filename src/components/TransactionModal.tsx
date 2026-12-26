@@ -96,6 +96,44 @@ export function TransactionModal() {
   const [creatingCat, setCreatingCat] = useState(false);
   const HIDDEN_PARENTS_STORAGE_KEY = 'gestion_rb_hidden_parent_categories';
 
+function getParentCategoryIconSrc(name: string): string | null {
+  const n = (name || '')
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if (n.includes('ALIMENTATION')) return '/category-icons/alimentation.png';
+  if (n.includes('ASSURANCE')) return '/category-icons/assurances.png';
+  if (n.includes('BA 13') || n.includes('BA13')) return '/category-icons/ba_13.png';
+  if (n.includes('BETON')) return '/category-icons/beton_arme.png';
+  if (n.includes('BUREAU') || n.includes('PAPERASSE')) return '/category-icons/bureau_et_paperasse.png';
+  if (n.includes('CADEAU') || n.includes('DON')) return '/category-icons/cadeaux_dons.png';
+  if (n.includes('ELECTRICITE')) return '/category-icons/electricite.png';
+  if (n.includes('ENDUIT PLATRE') || n.includes('PLATRE')) return '/category-icons/enduit_platre.png';
+  if (n.includes('ETANCHIETE') || n.includes('ETANCHEITE')) return '/category-icons/etanchiete.png';
+  if (n.includes('FACADE')) return '/category-icons/facade.png';
+  if (n.includes('FACTURE')) return '/category-icons/factures.png';
+  if (n.includes('IMPOT')) return '/category-icons/impots.png';
+  if (n.includes('ENGIN') || n.includes('CITERNE')) return '/category-icons/location_engins_et_citernes.png';
+  if (n.includes('PEINTURE')) return '/category-icons/peinture.png';
+  if (n.includes('MACONNERIE') || n.includes('CIMENT')) return '/category-icons/maconnerie_et_enduit_ciment.png';
+  if (n.includes('MENUISERIE BOIS')) return '/category-icons/menuiserie_bois.png';
+  if (n.includes('MENUISERIE METALLIQUE')) return '/category-icons/menuiserie_metallique.png';
+  if (n.includes('MENUISERIE PVC') || n.includes('FENETRE')) return '/category-icons/menuiserie_pvc_fenetre_et_pf.png';
+  if (n.includes('PLOMBERIE')) return '/category-icons/plomberie.png';
+  if (n.includes('QUINCAILLERIE')) return '/category-icons/quincaillerie_et_divers.png';
+  if (n.includes('REVETEMENT') || n.includes('SOL')) return '/category-icons/revetements_sol_et_mur.png';
+  if (n.includes('SALAIRE')) return '/category-icons/salaire.png';
+  if (n.includes('SANTE') || n.includes('FORME')) return '/category-icons/sante_et_forme.png';
+  if (n.includes('TERRASSEMENT')) return '/category-icons/terrassement.png';
+  if (n.includes('TRANSFERT')) return '/category-icons/transfert_sortant.png';
+  if (n.includes('TRANSPORT')) return '/category-icons/transports.png';
+  if (n.includes('TRAVAUX DIVERS')) return '/category-icons/travaux_divers.png';
+  if (n.includes('VOITURE')) return '/category-icons/voitures.png';
+
+  return null;
+}
+
 const [hiddenParents, setHiddenParents] = useState<string[]>(() => {
   try {
     const raw = localStorage.getItem(HIDDEN_PARENTS_STORAGE_KEY);
@@ -105,6 +143,8 @@ const [hiddenParents, setHiddenParents] = useState<string[]>(() => {
     return [];
   }
 });
+
+const [parentDropdownOpen, setParentDropdownOpen] = useState(false);
 
 const toggleParentVisibility = (parentName: string) => {
   if (!parentName) return;
@@ -768,34 +808,82 @@ const showAllParentCategories = () => {
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
-                    id="tx-parent-category-select"
-                    required
-                    disabled={isReadOnly}
-                    value={parentCategory}
-                    onChange={(e) => {
-                      const nextParent = e.target.value;
-                      setParentCategory(nextParent);
-                      const firstMatch = visibleCategories.find(
-                        (c) => (c.parentCategory || CUSTOM_EXPENSE_PARENT_GROUP) === nextParent
-                      );
-                      if (firstMatch) {
-                        setCategoryId(firstMatch.id);
-                      }
-                    }}
-                    className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                  >
-                    {expenseParentCategories
-                      .filter(
-                        (groupName) =>
-                          !hiddenParents.includes(groupName) || groupName === parentCategory
-                      )
-                      .map((groupName) => (
-                        <option key={groupName} value={groupName} className="text-xs">
-                          {groupName}
-                        </option>
-                      ))}
-                  </select>
+                 <div className="relative flex-1 min-w-0">
+                    <button
+                      type="button"
+                      id="tx-parent-category-select"
+                      disabled={isReadOnly}
+                      onClick={() => setParentDropdownOpen((o) => !o)}
+                      className="w-full min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 flex items-center gap-2 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer"
+                    >
+                      {getParentCategoryIconSrc(parentCategory) && (
+                        <img
+                          src={getParentCategoryIconSrc(parentCategory)!}
+                          alt=""
+                          className="w-6 h-6 object-contain shrink-0"
+                        />
+                      )}
+                      <span className="truncate flex-1 text-left">{parentCategory}</span>
+                      <span className="text-slate-400 text-[10px] shrink-0">▼</span>
+                    </button>
+
+                    {parentDropdownOpen && (
+                      <div className="absolute z-50 left-0 right-0 mt-1 max-h-72 overflow-y-auto rounded-2xl bg-white dark:bg-[#0E1A2D] border border-slate-200 dark:border-slate-700 shadow-xl py-1">
+                        {expenseParentCategories
+                          .filter(
+                            (groupName) =>
+                              !hiddenParents.includes(groupName) || groupName === parentCategory
+                          )
+                          .map((groupName) => {
+                            const iconSrc = getParentCategoryIconSrc(groupName);
+                            const selected = groupName === parentCategory;
+                            return (
+                              <button
+                                key={groupName}
+                                type="button"
+                                onClick={() => {
+                                  setParentCategory(groupName);
+                                  const firstMatch = visibleCategories.find(
+                                    (c) =>
+                                      (c.parentCategory || CUSTOM_EXPENSE_PARENT_GROUP) ===
+                                      groupName
+                                  );
+                                  if (firstMatch) {
+                                    setCategoryId(firstMatch.id);
+                                  }
+                                  setParentDropdownOpen(false);
+                                }}
+                                className={`w-full px-3 py-2.5 flex items-center gap-3 text-left text-xs font-semibold transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-gold-400'
+                                    : 'text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {iconSrc ? (
+                                  <img
+                                    src={iconSrc}
+                                    alt=""
+                                    className="w-7 h-7 object-contain shrink-0"
+                                  />
+                                ) : (
+                                  <span className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 shrink-0" />
+                                )}
+                                <span className="flex-1">{groupName}</span>
+                                <span
+                                  className={`w-4 h-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                                    selected ? 'border-teal-600' : 'border-slate-400'
+                                  }`}
+                                >
+                                  {selected && (
+                                    <span className="w-2 h-2 rounded-full bg-teal-600" />
+                                  )}
+                                </span>
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                  </div>
 
                   {!isReadOnly && (
                     <button
