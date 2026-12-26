@@ -22,6 +22,7 @@ import {
 import { useFinance } from '../context/FinanceContext';
 import {
   computeVatAmount,
+  createCustomCategory,
   createTransaction,
   deleteTransaction,
   getTransactionPhotos,
@@ -88,6 +89,59 @@ export function TransactionModal() {
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Création rapide de catégorie / sous-catégorie inline
+  const [quickCatMode, setQuickCatMode] = useState<'none' | 'parent' | 'sub' | 'income'>('none');
+  const [quickCatName, setQuickCatName] = useState('');
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  const handleQuickCreateCategory = async () => {
+    if (!user || creatingCat) return;
+    const cleanName = quickCatName.trim();
+    if (!cleanName) return;
+
+    setError(null);
+    setCreatingCat(true);
+    try {
+      if (quickCatMode === 'income') {
+        const newId = await createCustomCategory(user.uid, {
+          name: cleanName,
+          type: 'income',
+          icon: 'coins',
+          color: '#16A34A',
+        });
+        setCategoryId(newId);
+        showToast('Catégorie ajoutée');
+      } else if (quickCatMode === 'parent') {
+        const upperParent = cleanName.toUpperCase();
+        const newId = await createCustomCategory(user.uid, {
+          name: cleanName,
+          parentCategory: upperParent,
+          type: 'expense',
+          icon: 'tag',
+          color: '#2563EB',
+        });
+        setParentCategory(upperParent);
+        setCategoryId(newId);
+        showToast('Catégorie ajoutée');
+      } else if (quickCatMode === 'sub') {
+        const newId = await createCustomCategory(user.uid, {
+          name: cleanName,
+          parentCategory,
+          type: 'expense',
+          icon: selectedCategory?.icon || 'tag',
+          color: selectedCategory?.color || '#496779',
+        });
+        setCategoryId(newId);
+        showToast('Sous-catégorie ajoutée');
+      }
+      setQuickCatName('');
+      setQuickCatMode('none');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur lors de la création.');
+    } finally {
+      setCreatingCat(false);
+    }
+  };
 
   // Multi-photo attachment state
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -636,29 +690,79 @@ export function TransactionModal() {
                 >
                   Catégorie
                 </label>
-                <select
-                  id="tx-parent-category-select"
-                  required
-                  disabled={isReadOnly}
-                  value={parentCategory}
-                  onChange={(e) => {
-                    const nextParent = e.target.value;
-                    setParentCategory(nextParent);
-                    const firstMatch = visibleCategories.find(
-                      (c) => (c.parentCategory || CUSTOM_EXPENSE_PARENT_GROUP) === nextParent
-                    );
-                    if (firstMatch) {
-                      setCategoryId(firstMatch.id);
-                    }
-                  }}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  {expenseParentCategories.map((groupName) => (
-                    <option key={groupName} value={groupName} className="text-xs">
-                      {groupName}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  <select
+                    id="tx-parent-category-select"
+                    required
+                    disabled={isReadOnly}
+                    value={parentCategory}
+                    onChange={(e) => {
+                      const nextParent = e.target.value;
+                      setParentCategory(nextParent);
+                      const firstMatch = visibleCategories.find(
+                        (c) => (c.parentCategory || CUSTOM_EXPENSE_PARENT_GROUP) === nextParent
+                      );
+                      if (firstMatch) {
+                        setCategoryId(firstMatch.id);
+                      }
+                    }}
+                    className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold leading-tight text-slate-900 dark:text-slate-100 disabled:opacity-70 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    {expenseParentCategories.map((groupName) => (
+                      <option key={groupName} value={groupName} className="text-xs">
+                        {groupName}
+                      </option>
+                    ))}
+                  </select>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickCatName('');
+                        setQuickCatMode(quickCatMode === 'parent' ? 'none' : 'parent');
+                      }}
+                      title="Nouvelle catégorie"
+                      aria-label="Nouvelle catégorie"
+                      className="min-h-[42px] min-w-[42px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Plus size={18} />
+                    </button>
+                  )}
+                </div>
+                {quickCatMode === 'parent' && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      autoFocus
+                      maxLength={SCHEMA_LIMITS.categoryNameMaxLength}
+                      value={quickCatName}
+                      onChange={(e) => setQuickCatName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleQuickCreateCategory();
+                        }
+                      }}
+                      placeholder="Nom de la nouvelle catégorie..."
+                      className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#091322] border border-brand-500 text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={creatingCat || !quickCatName.trim()}
+                      onClick={() => void handleQuickCreateCategory()}
+                      className="min-h-[38px] px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      {creatingCat ? '...' : 'Ajouter'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickCatMode('none')}
+                      className="min-h-[38px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs cursor-pointer"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Subcategory filtered by the selected parent category */}
@@ -692,7 +796,55 @@ export function TransactionModal() {
                       </option>
                     ))}
                   </select>
+                  {!isReadOnly && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickCatName('');
+                        setQuickCatMode(quickCatMode === 'sub' ? 'none' : 'sub');
+                      }}
+                      title={`Nouvelle sous-catégorie dans ${parentCategory}`}
+                      aria-label="Nouvelle sous-catégorie"
+                      className="min-h-[42px] min-w-[42px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Plus size={18} />
+                    </button>
+                  )}
                 </div>
+                {quickCatMode === 'sub' && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      autoFocus
+                      maxLength={SCHEMA_LIMITS.categoryNameMaxLength}
+                      value={quickCatName}
+                      onChange={(e) => setQuickCatName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void handleQuickCreateCategory();
+                        }
+                      }}
+                      placeholder={`Nouvelle sous-catégorie (${parentCategory})...`}
+                      className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#091322] border border-brand-500 text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={creatingCat || !quickCatName.trim()}
+                      onClick={() => void handleQuickCreateCategory()}
+                      className="min-h-[38px] px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                    >
+                      {creatingCat ? '...' : 'Ajouter'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setQuickCatMode('none')}
+                      className="min-h-[38px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs cursor-pointer"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ) : type === 'income' ? (
@@ -721,7 +873,55 @@ export function TransactionModal() {
                     </option>
                   ))}
                 </select>
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuickCatName('');
+                      setQuickCatMode(quickCatMode === 'income' ? 'none' : 'income');
+                    }}
+                    title="Nouvelle catégorie de revenu"
+                    aria-label="Nouvelle catégorie de revenu"
+                    className="min-h-[42px] min-w-[42px] rounded-2xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  >
+                    <Plus size={18} />
+                  </button>
+                )}
               </div>
+              {quickCatMode === 'income' && (
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    autoFocus
+                    maxLength={SCHEMA_LIMITS.categoryNameMaxLength}
+                    value={quickCatName}
+                    onChange={(e) => setQuickCatName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleQuickCreateCategory();
+                      }
+                    }}
+                    placeholder="Nom de la nouvelle catégorie..."
+                    className="flex-1 min-w-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white dark:bg-[#091322] border border-brand-500 text-xs text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={creatingCat || !quickCatName.trim()}
+                    onClick={() => void handleQuickCreateCategory()}
+                    className="min-h-[38px] px-3 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                  >
+                    {creatingCat ? '...' : 'Ajouter'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuickCatMode('none')}
+                    className="min-h-[38px] px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
             </div>
           ) : null}
 
