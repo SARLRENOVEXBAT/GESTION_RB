@@ -1003,9 +1003,6 @@ const showAllParentCategories = () => {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {selectedCategory && (
-                    <IconBadge icon={selectedCategory.icon} color={selectedCategory.color} size="sm" />
-                  )}
                   <select
                     id="tx-category-select"
                     required
