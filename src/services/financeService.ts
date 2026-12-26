@@ -60,7 +60,9 @@ import {
   dataUrlToBase64,
   type CompressedPhotoResult,
 } from '../utils/imageUtils';
-
+function generateId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
 function clampString(value: string, maxLength: number): string {
   return value.trim().slice(0, maxLength);
 }
