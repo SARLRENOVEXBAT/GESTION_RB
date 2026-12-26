@@ -220,9 +220,11 @@ export function SettingsView() {
         setCatSubName('');
         setShowCatForm(false);
         showToast(`Catégorie de revenu "${incomeName}" créée`);
-      } catch {
-        showToast('Impossible de créer la catégorie', 'error');
-      } finally {
+      } catch (err) {
+     console.error('Erreur création catégorie dépense:', err);
+     const msg = err instanceof Error ? err.message : 'Erreur inconnue';
+     showToast(`Erreur: ${msg}`, 'error');
+   } finally {
         setAddingCat(false);
       }
       return;
