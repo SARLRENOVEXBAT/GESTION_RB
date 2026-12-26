@@ -120,8 +120,68 @@ export function SettingsView() {
   const [catIcon, setCatIcon] = useState('tag');
   const [addingCat, setAddingCat] = useState(false);
   const [showCatForm, setShowCatForm] = useState(false);
+  const [selectedManageParent, setSelectedManageParent] = useState<string>('');
+const [selectedManageSubId, setSelectedManageSubId] = useState<string>('');
+const [deleteTarget, setDeleteTarget] = useState<{
+  mode: 'parent' | 'sub';
+  label: string;
+  id?: string;
+} | null>(null);
+const [deletingCat, setDeletingCat] = useState(false);
 
   // Categories Excel import state
+  const manageParentCategories = useMemo(
+  () =>
+    Array.from(
+      new Set(
+        allCategories
+          .map((c) => c.parentCategory || 'AUTRES')
+          .filter(Boolean)
+      )
+    ).sort((a, b) => a.localeCompare(b, 'fr')),
+  [allCategories]
+);
+
+const manageSubcategories = useMemo(
+  () =>
+    allCategories.filter(
+      (c) => (c.parentCategory || 'AUTRES') === selectedManageParent
+    ),
+  [allCategories, selectedManageParent]
+);
+
+const handleConfirmDelete = async () => {
+  if (!deleteTarget || !user) return;
+  setDeletingCat(true);
+  try {
+    if (deleteTarget.mode === 'sub' && deleteTarget.id) {
+      await deleteCustomCategory(user.uid, deleteTarget.id);
+      setSelectedManageSubId('');
+      showToast(`Sous-catégorie « ${deleteTarget.label} » supprimée`);
+    } else if (deleteTarget.mode === 'parent') {
+      const toDelete = customCategories.filter(
+        (c) => (c.parentCategory || 'AUTRES') === deleteTarget.label
+      );
+      if (toDelete.length === 0) {
+        showToast('Aucune catégorie personnalisée à supprimer dans ce groupe');
+        setDeleteTarget(null);
+        return;
+      }
+      for (const cat of toDelete) {
+        await deleteCustomCategory(user.uid, cat.id);
+      }
+      setSelectedManageParent('');
+      setSelectedManageSubId('');
+      showToast(`Catégorie « ${deleteTarget.label} » supprimée`);
+    }
+    setDeleteTarget(null);
+  } catch (err) {
+    console.error(err);
+    showToast('Erreur lors de la suppression');
+  } finally {
+    setDeletingCat(false);
+  }
+};
   const catFileInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingCatImport, setPendingCatImport] = useState<{
     fileName: string;
@@ -904,7 +964,128 @@ export function SettingsView() {
                 </button>
               </form>
             )}
+{/* Gestion & suppression des catégories / sous-catégories */}
+<div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-700 space-y-3">
+  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+    Gérer / Supprimer une catégorie
+  </h4>
 
+  {/* Liste déroulante 1 : Catégorie parente */}
+  <div className="flex items-center gap-2">
+    <select
+      value={selectedManageParent}
+      onChange={(e) => {
+        setSelectedManageParent(e.target.value);
+        setSelectedManageSubId('');
+      }}
+      className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+    >
+      <option value="">— Choisir une catégorie —</option>
+      {manageParentCategories.map((parentName) => (
+        <option key={parentName} value={parentName}>
+          {parentName}
+        </option>
+      ))}
+    </select>
+
+    <button
+      type="button"
+      disabled={!selectedManageParent}
+      onClick={() =>
+        setDeleteTarget({
+          mode: 'parent',
+          label: selectedManageParent,
+        })
+      }
+      className="min-h-[42px] px-3.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      <span>Supprimer</span>
+    </button>
+  </div>
+
+  {/* Liste déroulante 2 : Sous-catégorie */}
+  <div className="flex items-center gap-2">
+    <select
+      value={selectedManageSubId}
+      disabled={!selectedManageParent || manageSubcategories.length === 0}
+      onChange={(e) => setSelectedManageSubId(e.target.value)}
+      className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+    >
+      <option value="">
+        {selectedManageParent
+          ? '— Choisir une sous-catégorie —'
+          : '— Sélectionner d’abord une catégorie —'}
+      </option>
+      {manageSubcategories.map((sub) => (
+        <option key={sub.id} value={sub.id}>
+          {sub.name}
+        </option>
+      ))}
+    </select>
+
+    <button
+      type="button"
+      disabled={!selectedManageSubId}
+      onClick={() => {
+        const sub = manageSubcategories.find((c) => c.id === selectedManageSubId);
+        if (!sub) return;
+        setDeleteTarget({
+          mode: 'sub',
+          label: sub.name,
+          id: sub.id,
+        });
+      }}
+      className="min-h-[42px] px-3.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      <span>Supprimer</span>
+    </button>
+  </div>
+</div>
+
+{/* Fenêtre de confirmation */}
+{deleteTarget && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E1A2D] border border-slate-200 dark:border-slate-700 p-5 shadow-2xl space-y-4">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+        Confirmer la suppression
+      </h3>
+      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        {deleteTarget.mode === 'parent' ? (
+          <>
+            Voulez-vous vraiment supprimer la catégorie{' '}
+            <strong className="text-red-600">{deleteTarget.label}</strong> ainsi que
+            toutes ses sous-catégories personnalisées ?
+          </>
+        ) : (
+          <>
+            Voulez-vous vraiment supprimer la sous-catégorie{' '}
+            <strong className="text-red-600">{deleteTarget.label}</strong> ?
+          </>
+        )}
+      </p>
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          disabled={deletingCat}
+          onClick={() => setDeleteTarget(null)}
+          className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          disabled={deletingCat}
+          onClick={handleConfirmDelete}
+          className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+        >
+          {deletingCat ? 'Suppression...' : 'Supprimer'}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
             {customCategories.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
                 Aucune catégorie personnalisée ajoutée. Les 28 catégories (75 sous-catégories) de
