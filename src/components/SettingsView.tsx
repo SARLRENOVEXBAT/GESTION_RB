@@ -61,7 +61,7 @@ const CATEGORY_SVG_ICONS = [
   'alimentation.svg',
   'assurances.svg',
   'ba13.svg',
-  'beton-armebeton-arme.svg',
+  'beton-arme.svg',
   'bureau-paperasse.svg',
   'cadeaux-dons.svg',
   'electricite.svg',
