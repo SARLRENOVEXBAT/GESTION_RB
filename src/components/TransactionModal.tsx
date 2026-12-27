@@ -104,36 +104,37 @@ function getParentCategoryIconSrc(name: string): string | null {
 
   const base = './category-icons/';
 
-  if (n.includes('ALIMENTATION')) return `${base}ALIMENTATION.svg`;
-  if (n.includes('ASSURANCE')) return `${base}ASSURANCES.svg`;
-  if (n.includes('BA 13') || n.includes('BA13')) return `${base}BA 13.svg`;
-  if (n.includes('BETON')) return `${base}BETON ARMÈ.svg`;
-  if (n.includes('BUREAU') || n.includes('PAPERASSE')) return `${base}BUREAU ET PAPERASSE.svg`;
-  if (n.includes('CADEAU') || n.includes('DON')) return `${base}CADEAUX & DONS.svg`;
-  if (n.includes('ENDUIT PLATRE') || n.includes('PLATRE')) return `${base}ENDUIT PLATRE.svg`;
-  if (n.includes('ETANCHIETE') || n.includes('ETANCHEITE')) return `${base}ETANCHEITÈ.svg`;
-  if (n.includes('FACADE')) return `${base}FACADE.svg`;
-  if (n.includes('FACTURE')) return `${base}FACTURES.svg`;
-  if (n.includes('IMPOT')) return `${base}IMPOTS.svg`;
-  if (n.includes('ENGIN') || n.includes('CITERNE')) return `${base}LOCATION ET CITERNES.svg`;
-  if (n.includes('MACONNERIE') || n.includes('CIMENT')) return `${base}MACONNERIE ET ENDUIT CIMENT.svg`;
-  if (n.includes('MENUISERIE BOIS')) return `${base}MENUISERIE BOIS.svg`;
-  if (n.includes('MENUISERIE METALLIQUE')) return `${base}MENUISERIE MÈTTALIQUE.svg`;
-  if (n.includes('MENUISERIE PVC') || n.includes('FENETRE')) return `${base}MENUISERIE PVC FENETRE ET PF.svg`;
-  if (n.includes('PEINTURE')) return `${base}PEINTURE.svg`;
-  if (n.includes('PLOMBERIE')) return `${base}PLOMBERIE.svg`;
-  if (n.includes('QUINCAILLERIE')) return `${base}QUINCAILLERIE ET DIVERS.svg`;
-  if (n.includes('REVETEMENT') || n.includes('SOL')) return `${base}REVETEMENTS SOL ET MUR.svg`;
-  if (n.includes('SALAIRE')) return `${base}SALAIRE.svg`;
-  if (n.includes('SANTE') || n.includes('FORME')) return `${base}SANTÈ ET FORME.svg`;
-  if (n.includes('TERRASSEMENT')) return `${base}TERRASSEMENT.svg`;
-  if (n.includes('TRANSFERT')) return `${base}TRANSFERT SORTANT.svg`;
-  if (n.includes('TRANSPORT')) return `${base}TRANSPORTS.svg`;
-  if (n.includes('TRAVAUX DIVERS')) return `${base}TRAVAUX DIVERS.svg`;
-  if (n.includes('VOITURE')) return `${base}VOITURES.svg`;
+  if (n.includes('ALIMENTATION')) return `${base}alimentation.svg`;
+  if (n.includes('ASSURANCE')) return `${base}assurances.svg`;
+  if (n.includes('BA 13') || n.includes('BA13')) return `${base}ba13.svg`;
+  if (n.includes('BETON')) return `${base}beton-arme.svg`;
+  if (n.includes('BUREAU') || n.includes('PAPERASSE')) return `${base}bureau-paperasse.svg`;
+ if (n.includes('CADEAU') || n.includes('DON')) return `${base}cadeaux-dons.svg`;
+  if (n.includes('ELECTRIC')) return `${base}electricite.svg`;
+  if (n.includes('ENDUIT PLATRE') || n.includes('PLATRE')) return `${base}enduit-platre.svg`;
+  if (n.includes('ETANCHEITE') || n.includes('ETANCHIETE')) return `${base}etancheite.svg`;
+  if (n.includes('FACADE')) return `${base}facade.svg`;
+  if (n.includes('FACTURE')) return `${base}factures.svg`;
+  if (n.includes('IMPOT')) return `${base}impots.svg`;
+  if (n.includes('ENGIN') || n.includes('CITERNE')) return `${base}location-citernes.svg`;
+  if (n.includes('MACONNERIE') || n.includes('CIMENT')) return `${base}maconnerie-ciment.svg`;
+  if (n.includes('MENUISERIE BOIS')) return `${base}menuiserie-bois.svg`;
+  if (n.includes('MENUISERIE METALLIQUE')) return `${base}menuiserie-metallique.svg`;
+  if (n.includes('MENUISERIE PVC') || n.includes('FENETRE')) return `${base}menuiserie-pvc.svg`;
+  if (n.includes('PEINTURE')) return `${base}peinture.svg`;
+  if (n.includes('PLOMBERIE')) return `${base}plomberie.svg`;
+  if (n.includes('QUINCAILLERIE')) return `${base}quincaillerie-divers.svg`;
+  if (n.includes('REVETEMENT') || n.includes('SOL')) return `${base}revetements-sol-mur.svg`;
+  if (n.includes('SALAIRE')) return `${base}salaire.svg`;
+  if (n.includes('SANTE') || n.includes('FORME')) return `${base}sante-forme.svg`;
+  if (n.includes('TERRASSEMENT')) return `${base}terrassement.svg`;
+  if (n.includes('TRANSFERT')) return `${base}transfert-sortant.svg`;
+  if (n.includes('TRANSPORT')) return `${base}transports.svg`;
+  if (n.includes('TRAVAUX DIVERS')) return `${base}travaux-divers.svg`;
+  if (n.includes('VOITURE')) return `${base}voitures.svg`;
 
-  // ÉLECTRICITÉ n'est pas encore dans le dossier : on retourne null pour afficher ⚡ en secours
   return null;
+}
 }
 
 const [hiddenParents, setHiddenParents] = useState<string[]>(() => {
