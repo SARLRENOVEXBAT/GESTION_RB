@@ -135,7 +135,6 @@ function getParentCategoryIconSrc(name: string): string | null {
 
   return null;
 }
-}
 
 const [hiddenParents, setHiddenParents] = useState<string[]>(() => {
   try {
