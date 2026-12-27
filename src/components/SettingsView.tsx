@@ -122,6 +122,7 @@ export function SettingsView() {
   const [addingCat, setAddingCat] = useState(false);
   const [showCatForm, setShowCatForm] = useState(false);
   const [selectedManageParent, setSelectedManageParent] = useState<string>('');
+  const [manageCatType, setManageCatType] = useState<'expense' | 'income'>('expense');
 const [selectedManageSubId, setSelectedManageSubId] = useState<string>('');
 const [deleteTarget, setDeleteTarget] = useState<{
   mode: 'parent' | 'sub';
@@ -136,11 +137,24 @@ const [deletingCat, setDeletingCat] = useState(false);
     Array.from(
       new Set(
         allCategories
-          .map((c) => c.parentCategory || 'AUTRES')
+          .filter((c) => c.type === manageCatType)
+          .map((c) => (manageCatType === 'income' ? c.name : c.parentCategory || 'AUTRES'))
           .filter(Boolean)
       )
     ).sort((a, b) => a.localeCompare(b, 'fr')),
-  [allCategories]
+  [allCategories, manageCatType]
+);
+
+const manageSubcategories = useMemo(
+  () =>
+    manageCatType === 'income'
+      ? []
+      : allCategories.filter(
+          (c) =>
+            c.type === 'expense' &&
+            (c.parentCategory || 'AUTRES') === selectedManageParent
+        ),
+  [allCategories, manageCatType, selectedManageParent]
 );
 
 const manageSubcategories = useMemo(
@@ -160,9 +174,17 @@ const handleConfirmDelete = async () => {
       setSelectedManageSubId('');
       showToast(`Sous-catégorie « ${deleteTarget.label} » supprimée`);
     } else if (deleteTarget.mode === 'parent') {
-      const toDelete = customCategories.filter(
-        (c) => (c.parentCategory || 'AUTRES') === deleteTarget.label
-      );
+      const toDelete =
+        manageCatType === 'income'
+          ? customCategories.filter(
+              (c) => c.type === 'income' && c.name === deleteTarget.label
+            )
+          : customCategories.filter(
+              (c) =>
+                c.type === 'expense' &&
+                (c.parentCategory || 'AUTRES') === deleteTarget.label
+            );
+
       if (toDelete.length === 0) {
         showToast('Aucune catégorie personnalisée à supprimer dans ce groupe');
         setDeleteTarget(null);
@@ -987,7 +1009,41 @@ const [walletActionConfirm, setWalletActionConfirm] = useState<Wallet | null>(nu
     Gérer / Supprimer une catégorie
   </h4>
 
-  {/* Liste déroulante 1 : Catégorie parente */}
+  {/* Sélecteur Dépenses / Revenus */}
+  <div className="grid grid-cols-2 gap-1 p-1 bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 rounded-xl">
+    <button
+      type="button"
+      onClick={() => {
+        setManageCatType('expense');
+        setSelectedManageParent('');
+        setSelectedManageSubId('');
+      }}
+      className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+        manageCatType === 'expense'
+          ? 'bg-rose-600 text-white'
+          : 'text-slate-600 dark:text-slate-400'
+      }`}
+    >
+      Dépenses
+    </button>
+    <button
+      type="button"
+      onClick={() => {
+        setManageCatType('income');
+        setSelectedManageParent('');
+        setSelectedManageSubId('');
+      }}
+      className={`min-h-[34px] rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+        manageCatType === 'income'
+          ? 'bg-emerald-600 text-white'
+          : 'text-slate-600 dark:text-slate-400'
+      }`}
+    >
+      Revenus
+    </button>
+  </div>
+
+  {/* Liste déroulante 1 : Catégorie (dépense ou revenu) */}
   <div className="flex items-center gap-2">
     <select
       value={selectedManageParent}
@@ -997,7 +1053,11 @@ const [walletActionConfirm, setWalletActionConfirm] = useState<Wallet | null>(nu
       }}
       className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
     >
-      <option value="">— Choisir une catégorie —</option>
+      <option value="">
+        {manageCatType === 'income'
+          ? '— Choisir une catégorie de revenu —'
+          : '— Choisir une catégorie de dépense —'}
+      </option>
       {manageParentCategories.map((parentName) => (
         <option key={parentName} value={parentName}>
           {parentName}
@@ -1021,46 +1081,48 @@ const [walletActionConfirm, setWalletActionConfirm] = useState<Wallet | null>(nu
     </button>
   </div>
 
-  {/* Liste déroulante 2 : Sous-catégorie */}
-  <div className="flex items-center gap-2">
-    <select
-      value={selectedManageSubId}
-      disabled={!selectedManageParent || manageSubcategories.length === 0}
-      onChange={(e) => setSelectedManageSubId(e.target.value)}
-      className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
-    >
-      <option value="">
-        {selectedManageParent
-          ? '— Choisir une sous-catégorie —'
-          : '— Sélectionner d’abord une catégorie —'}
-      </option>
-      {manageSubcategories.map((sub) => (
-        <option key={sub.id} value={sub.id}>
-          {sub.name}
+  {/* Liste déroulante 2 : Sous-catégorie (uniquement pour les dépenses) */}
+  {manageCatType === 'expense' && (
+    <div className="flex items-center gap-2">
+      <select
+        value={selectedManageSubId}
+        disabled={!selectedManageParent || manageSubcategories.length === 0}
+        onChange={(e) => setSelectedManageSubId(e.target.value)}
+        className="flex-1 min-w-0 min-h-[42px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-500"
+      >
+        <option value="">
+          {selectedManageParent
+            ? '— Choisir une sous-catégorie —'
+            : '— Sélectionner d’abord une catégorie —'}
         </option>
-      ))}
-    </select>
+        {manageSubcategories.map((sub) => (
+          <option key={sub.id} value={sub.id}>
+            {sub.name}
+          </option>
+        ))}
+      </select>
 
-    <button
-      type="button"
-      disabled={!selectedManageSubId}
-      onClick={() => {
-        const sub = manageSubcategories.find((c) => c.id === selectedManageSubId);
-        if (!sub) return;
-        setDeleteTarget({
-          mode: 'sub',
-          label: sub.name,
-          id: sub.id,
-        });
-      }}
-      className="min-h-[42px] px-3.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
-    >
-      <Trash2 className="w-3.5 h-3.5" />
-      <span>Supprimer</span>
-    </button>
-  </div>
+      <button
+        type="button"
+        disabled={!selectedManageSubId}
+        onClick={() => {
+          const sub = manageSubcategories.find((c) => c.id === selectedManageSubId);
+          if (!sub) return;
+          setDeleteTarget({
+            mode: 'sub',
+            label: sub.name,
+            id: sub.id,
+          });
+        }}
+        className="min-h-[42px] px-3.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-semibold shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Supprimer</span>
+      </button>
+    </div>
+  )}
 </div>
-
+            
 {/* Fenêtre de confirmation */}
 {deleteTarget && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -1138,46 +1200,7 @@ const [walletActionConfirm, setWalletActionConfirm] = useState<Wallet | null>(nu
     </div>
   </div>
 )}
-            {customCategories.length === 0 ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
-                Aucune catégorie personnalisée ajoutée. Les 28 catégories (75 sous-catégories) de
-                dépenses et 5 catégories de revenus par défaut sont déjà actives.
-              </p>
-            ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {customCategories.map((cat) => (
-                  <div key={cat.id} className="py-2.5 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <IconBadge icon={cat.icon} color={cat.color} size="sm" />
-                      <div className="min-w-0">
-                        <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
-                          {formatSubCategoryLabel(cat)}
-                        </p>
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {cat.type === 'income' ? 'Revenu' : 'Dépense'}
-                          {cat.parentCategory ? ` · ${cat.parentCategory}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-  setDeleteTarget({
-    mode: 'sub',
-    label: cat.name,
-    id: cat.id,
-  })
-}
-                      aria-label={`Supprimer ${cat.name}`}
-                      className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+       </section>
         </div>
 
         {/* Right Column: Account, Preferences & Export */}
