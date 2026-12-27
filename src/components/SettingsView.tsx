@@ -157,14 +157,6 @@ const manageSubcategories = useMemo(
   [allCategories, manageCatType, selectedManageParent]
 );
 
-const manageSubcategories = useMemo(
-  () =>
-    allCategories.filter(
-      (c) => (c.parentCategory || 'AUTRES') === selectedManageParent
-    ),
-  [allCategories, selectedManageParent]
-);
-
 const handleConfirmDelete = async () => {
   if (!deleteTarget || !user) return;
   setDeletingCat(true);
