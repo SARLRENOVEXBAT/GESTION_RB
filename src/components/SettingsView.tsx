@@ -577,6 +577,8 @@ const handleConfirmDelete = async () => {
     }
   };
 
+  const [selectedSettingsWalletId, setSelectedSettingsWalletId] = useState<string>('');
+const [walletActionConfirm, setWalletActionConfirm] = useState<Wallet | null>(null);
   const [leavingWalletId, setLeavingWalletId] = useState<string | null>(null);
 
   const handleLeaveSharedWallet = async (w: Wallet) => {
@@ -638,67 +640,81 @@ const handleConfirmDelete = async () => {
               </div>
             </div>
 
-            {wallets.length === 0 ? (
+              {wallets.length === 0 ? (
               <p className="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">
                 Aucun portefeuille créé.
               </p>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                {wallets.map((w) => {
-                  const owned = isWalletOwner(w.id);
-                  return (
-                    <div key={w.id} className="py-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <IconBadge icon={w.icon} color={w.color} size="md" />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
-                            {w.name}
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                            {owned
-                              ? `${w.currency} · ${w.includeInTotal ? 'Inclus dans le total' : 'Exclu du total'}`
-                              : `Partagé par ${w.ownerName || 'Propriétaire'} · ${
-                                  w.accessRole === 'editor' ? 'Peut modifier' : 'Observateur'
-                                }`}
-                          </p>
-                        </div>
-                      </div>
+              (() => {
+                const effectiveWalletId =
+                  selectedSettingsWalletId &&
+                  wallets.some((w) => w.id === selectedSettingsWalletId)
+                    ? selectedSettingsWalletId
+                    : wallets[0]?.id || '';
+                const selectedWallet =
+                  wallets.find((w) => w.id === effectiveWalletId) || null;
+                const owned = selectedWallet ? isWalletOwner(selectedWallet.id) : false;
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className={`text-sm font-bold tabular-nums mr-1 ${getAmountColorClass(
-                            w.balance
-                          )}`}
+                return (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={effectiveWalletId}
+                        onChange={(e) => setSelectedSettingsWalletId(e.target.value)}
+                        className="flex-1 min-w-0 min-h-[44px] px-3 py-2 rounded-2xl bg-[#F4F6FA] dark:bg-[#091322] border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      >
+                        {wallets.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name}
+                            {!isWalletOwner(w.id) ? ' (Partagé)' : ''}
+                          </option>
+                        ))}
+                      </select>
+
+                      {owned ? (
+                        <button
+                          type="button"
+                          onClick={() => selectedWallet && openWalletModal(selectedWallet)}
+                          aria-label={`Modifier ${selectedWallet?.name}`}
+                          className="min-h-[44px] min-w-[44px] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0E1A2D] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                         >
-                          {formatMoney(w.balance, w.currency, { hidden: hideBalances })}
-                        </span>
-                        {owned ? (
-                          <button
-                            type="button"
-                            onClick={() => openWalletModal(w)}
-                            aria-label={`Modifier ${w.name}`}
-                            className="min-h-[38px] min-w-[38px] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                          >
-                            <Pencil size={15} />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={leavingWalletId === w.id}
-                            onClick={() => handleLeaveSharedWallet(w)}
-                            aria-label={`Quitter ${w.name}`}
-                            title="Quitter le portefeuille partagé"
-                            className="min-h-[38px] px-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-600 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
-                          >
-                            <UserMinus size={14} />
-                            <span className="hidden sm:inline">Quitter</span>
-                          </button>
-                        )}
-                      </div>
+                          <Pencil size={16} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!selectedWallet || leavingWalletId === selectedWallet.id}
+                          onClick={() =>
+                            selectedWallet && setWalletActionConfirm(selectedWallet)
+                          }
+                          aria-label={`Quitter ${selectedWallet?.name}`}
+                          title="Quitter le portefeuille partagé"
+                          className="min-h-[44px] px-3.5 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
+                        >
+                          <UserMinus size={15} />
+                          <span>Quitter</span>
+                        </button>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+
+                    {selectedWallet && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 px-1 truncate">
+                        {owned
+                          ? `${selectedWallet.currency} · ${
+                              selectedWallet.includeInTotal
+                                ? 'Inclus dans le total'
+                                : 'Exclu du total'
+                            }`
+                          : `Partagé par ${selectedWallet.ownerName || 'Propriétaire'} · ${
+                              selectedWallet.accessRole === 'editor'
+                                ? 'Peut modifier'
+                                : 'Observateur'
+                            }`}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()
             )}
           </section>
 
@@ -927,7 +943,7 @@ const handleConfirmDelete = async () => {
                   </span>
                   <div className="grid grid-cols-6 gap-2 max-h-48 overflow-y-auto p-1">
                     {CATEGORY_SVG_ICONS.map((filename) => {
-                      const iconValue = `./category-icons/${filename}`;
+                     const iconValue = `./category-icons/${encodeURIComponent(filename)}`;
                       const isSelected = catIcon === iconValue;
                       return (
                         <button
@@ -1087,6 +1103,41 @@ const handleConfirmDelete = async () => {
     </div>
   </div>
 )}
+            {walletActionConfirm && (
+  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#0E1A2D] border border-slate-200 dark:border-slate-700 p-5 shadow-2xl space-y-4">
+      <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+        Quitter le portefeuille
+      </h3>
+      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+        Voulez-vous vraiment quitter le portefeuille partagé{' '}
+        <strong className="text-amber-600">{walletActionConfirm.name}</strong> ?
+      </p>
+      <div className="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          disabled={leavingWalletId === walletActionConfirm.id}
+          onClick={() => setWalletActionConfirm(null)}
+          className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          disabled={leavingWalletId === walletActionConfirm.id}
+          onClick={async () => {
+            await handleLeaveSharedWallet(walletActionConfirm);
+            setWalletActionConfirm(null);
+            setSelectedSettingsWalletId('');
+          }}
+          className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+        >
+          {leavingWalletId === walletActionConfirm.id ? 'Traitement...' : 'Quitter'}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
             {customCategories.length === 0 ? (
               <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
                 Aucune catégorie personnalisée ajoutée. Les 28 catégories (75 sous-catégories) de
@@ -1110,7 +1161,13 @@ const handleConfirmDelete = async () => {
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteCategory(cat.id, cat.name)}
+                      onClick={() =>
+  setDeleteTarget({
+    mode: 'sub',
+    label: cat.name,
+    id: cat.id,
+  })
+}
                       aria-label={`Supprimer ${cat.name}`}
                       className="min-h-[40px] min-w-[40px] rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
                     >
